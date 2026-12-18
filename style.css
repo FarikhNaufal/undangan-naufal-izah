@@ -128,7 +128,7 @@ a:focus-visible {
   bottom: -24px;
   left: -24px;
   z-index: 0;
-  background-image: url("data:image/jpeg;base64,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");
+  background-image: url("data:image/jpeg;base64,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");
   background-size: cover;
   background-position: center;
   filter: blur(18px) saturate(1.06);
@@ -524,15 +524,49 @@ a:focus-visible {
   transform: translate3d(0, 0, 0);
 }
 
-/* Scene 1 Overlays (Gerbang + Solo Names ala Dicha/Cita) */
+/* Scene 1 Overlays (Gerbang + Solo Names dipisah agar Naufal & Izah proporsional) */
 .slot-scene1-intro {
-  top: 6.5%;
-  top: max(6.5%, calc(env(safe-area-inset-top) + 36px));
+  top: 8.5%;
+  top: max(8.5%, calc(env(safe-area-inset-top) + 46px));
+}
+
+.story-submeta {
+  margin: 7px 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-size: clamp(0.74rem, 2.7vw, 0.84rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.96), 0 0 12px rgba(244, 249, 255, 0.92);
+}
+
+.slot-scene1-intro::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  left: -12px;
+  right: -12px;
+  bottom: -14px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 54% 48%,
+    rgba(246, 251, 255, 0.72) 0%,
+    rgba(246, 251, 255, 0.34) 55%,
+    rgba(246, 251, 255, 0) 82%
+  );
 }
 
 .slot-scene1-name {
-  top: 7.5%;
-  top: max(7.5%, calc(env(safe-area-inset-top) + 42px));
+  top: 8.8%;
+  top: max(8.8%, calc(env(safe-area-inset-top) + 48px));
+}
+
+.scene1-name--bride {
+  top: 12.2%;
+  top: max(12.2%, calc(env(safe-area-inset-top) + 66px));
 }
 
 .story-kicker {
@@ -574,19 +608,50 @@ a:focus-visible {
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.96), 0 0 14px rgba(244, 249, 255, 0.94), 0 0 26px rgba(244, 249, 255, 0.72);
 }
 
-/* Scene 2 Chalkboard Typography (locked cleanly inside upper-left green board) */
+/* Scene 2 Living Classroom & Eye-Level Chalkboard Typography (top 26.8%..45.7%, left 0%..48.0%) */
+.scene2-camera {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.classroom-sunbeam {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 250, 232, 0) 26%,
+    rgba(255, 252, 240, 0.24) 50%,
+    rgba(255, 250, 232, 0) 72%
+  );
+  opacity: 0.2;
+}
+
 .slot-chalkboard {
   left: 3.5%;
   right: auto;
-  width: 43.5%;
-  max-width: 200px;
-  top: 19.8%;
-  height: 17.5%;
+  width: 42%;
+  max-width: 205px;
+  top: 27.6%;
+  height: 17.2%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   text-align: left;
-  padding: 4px 6px;
+  padding: 6px 8px;
+  -webkit-transform: skewY(1deg) translate3d(0, 0, 0);
+  transform: skewY(1deg) translate3d(0, 0, 0);
 }
 
 .chalk-kicker {
@@ -621,8 +686,8 @@ a:focus-visible {
 
 /* Editorial Daylight Captions (Scenes 3 & 4) */
 .slot-clip-3 {
-  top: 6.5%;
-  top: max(6.5%, calc(env(safe-area-inset-top) + 40px));
+  top: 9.2%;
+  top: max(9.2%, calc(env(safe-area-inset-top) + 50px));
 }
 
 .slot-clip-3::before {
@@ -643,8 +708,8 @@ a:focus-visible {
 }
 
 .slot-clip-4 {
-  top: 7.2%;
-  top: max(7.2%, calc(env(safe-area-inset-top) + 44px));
+  top: 9.8%;
+  top: max(9.8%, calc(env(safe-area-inset-top) + 54px));
 }
 
 .sub-accent {
@@ -708,12 +773,18 @@ a:focus-visible {
 
 /* Scene 4: Portrait Tengah (Mempelai Pria & Mempelai Wanita) */
 .clip4-portrait {
-  top: 4.8%;
-  top: max(4.8%, calc(env(safe-area-inset-top) + 26px));
+  top: 6.2%;
+  top: max(6.2%, calc(env(safe-area-inset-top) + 34px));
   left: 24px;
   right: 24px;
   padding: 4px 6px;
   text-align: center;
+}
+
+@media (max-height: 680px) {
+  .clip4-portrait {
+    top: 4.4%;
+  }
 }
 
 .portrait-kicker {
