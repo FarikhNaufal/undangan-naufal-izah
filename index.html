@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" href="data:,">
   <!-- Meta statis untuk preview WhatsApp/sosmed (bot WA tidak menjalankan JS).
        Samakan tanggal & lokasi di bawah dengan config.js saat sudah final,
        lalu tambahkan https://domain-anda/ di depan og:image setelah domain final. -->
@@ -21,13 +22,12 @@
   <meta name="twitter:title" content="The Wedding of Naufal &amp; Izah">
   <meta name="twitter:description" content="Libur, 30 Februari 2027 · 13:00 WIB – Selesai · Deket Wetan 09/03, Lamongan">
   <meta name="twitter:image" content="assets/web/og-cover.jpg">
-  <meta name="theme-color" content="#161F1A">
+  <meta name="theme-color" content="#101D28">
 
-  <link rel="preload" as="image" href="assets/web/01_pembuka_senja.jpg" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/web/01_gerbang_v2.jpg" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400&family=Caveat:wght@500&family=DM+Sans:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400&family=Caveat:wght@500&family=DM+Sans:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=DM+Sans:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap">
   <link rel="stylesheet" href="style.css">
   <noscript><style>.cover-bg{opacity:1!important;transform:none!important;}</style></noscript>
 </head>
@@ -35,12 +35,12 @@
   <div class="app-shell">
     <main class="cinema-frame" aria-label="Undangan Cerita Pernikahan Naufal dan Izah">
 
-      <!-- 1. LAYAR PEMBUKA (COVER GATE) -->
+      <!-- 1. LAYAR PEMBUKA (COVER GATE — Gerbang SMPN 2 Lamongan Pagi Biru Cerah) -->
       <section id="coverGate" class="cover-gate" aria-label="Sampul Undangan">
         <div class="cover-lqip" aria-hidden="true"></div>
         <img
-          src="assets/web/01_pembuka_senja.jpg"
-          alt="Lorong pohon rindang bermandikan cahaya senja keemasan"
+          src="assets/web/01_gerbang_v2.jpg"
+          alt="Gerbang SMPN 2 Lamongan di pagi hari berlangit biru cerah"
           class="cover-bg"
           fetchpriority="high"
         >
@@ -78,16 +78,14 @@
       </section>
 
       <!-- 2. PANGGUNG CERITA 9:16 (GSAP / VIDEO) -->
-      <section id="storyStage" class="story-stage" aria-hidden="true" aria-label="Cerita Perjalanan Kami">
-        <!-- Progress bar 7 segmen di atas (bisa diklik untuk lompat adegan) -->
+      <section id="storyStage" class="story-stage is-hidden" aria-hidden="true" aria-label="Cerita Perjalanan Kami">
+        <!-- Progress bar 5 segmen di atas (bisa diklik untuk lompat adegan) -->
         <nav class="story-progress" aria-label="Navigasi adegan cerita">
-          <button type="button" class="progress-seg" data-scene="0" aria-label="Adegan 1: Pembuka"><span class="progress-fill"></span></button>
-          <button type="button" class="progress-seg" data-scene="1" aria-label="Adegan 2: Tahun 2017"><span class="progress-fill"></span></button>
-          <button type="button" class="progress-seg" data-scene="2" aria-label="Adegan 3: Tahun 2022"><span class="progress-fill"></span></button>
-          <button type="button" class="progress-seg" data-scene="3" aria-label="Adegan 4: Obrolan Kuliah"><span class="progress-fill"></span></button>
-          <button type="button" class="progress-seg" data-scene="4" aria-label="Adegan 5: Tahun 2027"><span class="progress-fill"></span></button>
-          <button type="button" class="progress-seg" data-scene="5" aria-label="Adegan 6: Simpan Tanggal"><span class="progress-fill"></span></button>
-          <button type="button" class="progress-seg" data-scene="6" aria-label="Adegan 7: Penutup"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="0" aria-label="Adegan 1: Gerbang 2017"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="1" aria-label="Adegan 2: Ruang Kelas"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="2" aria-label="Adegan 3: Kafe 2022"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="3" aria-label="Adegan 4: Pengantin 2027"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="4" aria-label="Adegan 5: Undangan"><span class="progress-fill"></span></button>
         </nav>
 
         <!-- Zona tap kiri/kanan ala IG & WA Story (tanpa tombol fisik) -->
@@ -96,47 +94,40 @@
           <button id="tapNextBtn" type="button" class="tap-zone tap-zone--next" aria-label="Adegan berikutnya"></button>
         </div>
 
-        <!-- Layer GSAP 7 Scene -->
+        <!-- Layer GSAP 5 Scene V2 -->
         <div id="gsapStage" class="gsap-stage">
-          <!-- Adegan 1: Pembuka -->
+          <!-- Scene 1 (Hybrid): Zoom Gapura SMPN 2 Lamongan (GSAP) -> Solo Naufal & Izah Mode Cuek (Video) -->
           <article class="scene" data-scene="0">
-            <img data-src="assets/web/01_pembuka_senja.jpg" alt="Pembuka cerita Naufal dan Izah di lorong pohon senja" class="scene-img" decoding="async">
-            <div class="wash-center" aria-hidden="true"></div>
-            <div class="scene-overlay scene-overlay--center">
+            <img data-src="assets/web/01_gerbang_v2.jpg" alt="Gerbang SMPN 2 Lamongan tahun 2017" class="scene-img scene1-still" decoding="async">
+            <div class="wash-top wash-top--scene1" aria-hidden="true"></div>
+            <div class="scene-overlay slot-scene1-intro scene1-intro">
               <p class="story-kicker">The Journey of</p>
               <h2 class="story-display">Naufal <span>&amp;</span> Izah</h2>
             </div>
+            <div class="scene-overlay slot-scene1-name scene1-name scene1-name--groom">
+              <p class="solo-name">Naufal</p>
+            </div>
+            <div class="scene-overlay slot-scene1-name scene1-name scene1-name--bride">
+              <p class="solo-name">Izah</p>
+            </div>
           </article>
 
-          <!-- Adegan 2: Masa Sekolah 2017 -->
+          <!-- Scene 2: Ruang Kelas Sepi, Papan Tulis Hijau (Tipografi Kapur) & Pesawat Kertas -->
           <article class="scene" data-scene="1">
-            <img data-src="assets/web/02_masa_smp_2017.jpg" alt="Masa sekolah di SMPN 2 Lamongan tahun 2017" class="scene-img is-hidden" decoding="async">
-            <div class="wash-top" aria-hidden="true"></div>
-            <div class="scene-overlay scene-overlay--editorial slot-clip-2">
-              <p class="sub-accent">Masa Sekolah, 2017</p>
-              <p class="narrative-copy">
-                Berawal dari satu <span class="keep-together">ruang yang sama—</span> <em>hanya sebatas kenal</em>, tanpa banyak cerita.
+            <img data-src="assets/web/02_kelas_v2.jpg" alt="Ruang kelas SMP sepi dengan papan tulis hijau dan pesawat kertas melayang" class="scene-img" decoding="async">
+            <div class="scene-overlay slot-chalkboard">
+              <p class="chalk-kicker">Masa Sekolah, 2017</p>
+              <p class="chalk-copy">
+                Berawal dari satu ruang yang sama— <em>hanya sebatas kenal</em>, tanpa banyak cerita.
               </p>
             </div>
           </article>
 
-          <!-- Adegan 3: Jembatan Waktu 2017 -> 2022 -->
+          <!-- Scene 3: Kafe Kopi Hangat & Red Velvet (2022) -->
           <article class="scene" data-scene="2">
-            <img data-src="assets/web/03_langit_pesawat_kertas.jpg" alt="Pesawat kertas melintasi langit senja" class="scene-img" decoding="async">
-            <div class="wash-lower-sky" aria-hidden="true"></div>
-            <div class="scene-overlay scene-overlay--editorial slot-below-plane">
-              <p class="sub-accent">2017 · 2022</p>
-              <p class="narrative-copy">
-                Lima tahun berlalu di jalan masing-masing, hingga <em>sebuah sapaan di 2022</em> membawa kami kembali.
-              </p>
-            </div>
-          </article>
-
-          <!-- Adegan 4: Zaman Kuliah 2022 -->
-          <article class="scene" data-scene="3">
-            <img data-src="assets/web/04_kuliah_2022_kafe.jpg" alt="Pertemuan kembali di kafe tahun 2022" class="scene-img is-hidden" decoding="async">
+            <img data-src="assets/web/03_kafe_v2.jpg" alt="Pertemuan kembali di kafe tahun 2022 dengan kopi hangat dan red velvet" class="scene-img is-hidden" decoding="async">
             <div class="wash-top" aria-hidden="true"></div>
-            <div class="scene-overlay scene-overlay--editorial slot-clip-4">
+            <div class="scene-overlay scene-overlay--editorial slot-clip-3">
               <p class="sub-accent">Masa Kuliah, 2022</p>
               <p class="narrative-copy">
                 Dari obrolan singkat, pelan-pelan kami menemukan <em>kenyamanan yang sama</em>.
@@ -144,82 +135,41 @@
             </div>
           </article>
 
-          <!-- Adegan 5: Pengantin 2027 di Jalur Taman & Gerbang Bunga + Zoom Mempelai -->
-          <article class="scene" data-scene="4">
-            <img data-src="assets/web/05_pengantin_2027.jpg" alt="Naufal dan Izah dalam busana pengantin berjalan bergandengan di jalur batu taman berumput hijau" class="scene-img is-hidden" decoding="async">
+          <!-- Scene 4: Pengantin Taman Biru Cerah 2027 (1080p Wide + GSAP Supersampled Solo Zoom) -->
+          <article class="scene" data-scene="3">
+            <img data-src="assets/web/04_pengantin_v2.jpg" alt="Naufal dan Izah dalam busana pengantin di taman bunga berlangit biru cerah" class="scene-img is-hidden" decoding="async">
             <div class="wash-top" aria-hidden="true"></div>
-            <div class="scene-overlay scene-overlay--editorial slot-clip-5 clip5-story">
+            <div class="scene-overlay scene-overlay--editorial slot-clip-4 clip4-story">
               <p class="sub-accent">2017 · 2022 · 2027</p>
               <p class="narrative-copy">
                 Dimulai di 2017, dipertemukan lagi di 2022, dan <em>dipersatukan di 2027</em>.
               </p>
             </div>
-            <div class="scene-overlay clip5-portrait clip5-portrait--groom">
+            <div class="scene-overlay clip4-portrait clip4-portrait--groom">
               <p class="portrait-kicker">Mempelai Pria</p>
               <h2 class="portrait-fullname" data-bind="groomFull">Muhammad Farikh Naufal Tajuddin</h2>
               <div class="portrait-rule" aria-hidden="true"></div>
-              <p class="portrait-relation" data-bind="groomRelation">Putra dari</p>
+              <p class="portrait-relation" data-bind="groomRelation">Putra kedua dari</p>
               <p class="portrait-parents">
-                <span data-bind="groomFather">Bapak ...</span> &amp;<br>
-                <span data-bind="groomMother">Ibu ...</span>
+                <span data-bind="groomFather">Bapak Namin</span> &amp;<br>
+                <span data-bind="groomMother">Ibu Lilik</span>
               </p>
             </div>
-            <div class="scene-overlay clip5-portrait clip5-portrait--bride">
+            <div class="scene-overlay clip4-portrait clip4-portrait--bride">
               <p class="portrait-kicker">Mempelai Wanita</p>
               <h2 class="portrait-fullname" data-bind="brideFull">Izah Maya Zabrina</h2>
               <div class="portrait-rule" aria-hidden="true"></div>
-              <p class="portrait-relation" data-bind="brideRelation">Putri dari</p>
+              <p class="portrait-relation" data-bind="brideRelation">Putri kedua dari</p>
               <p class="portrait-parents">
-                <span data-bind="brideFather">Bapak ...</span> &amp;<br>
-                <span data-bind="brideMother">Ibu ...</span>
+                <span data-bind="brideFather">Bapak Agus</span> &amp;<br>
+                <span data-bind="brideMother">Ibu Mariati</span>
               </p>
             </div>
           </article>
 
-          <!-- Adegan 6: Amplop Putih di Pohon Rindang (Kartu Keluar dari Amplop) -->
-          <article class="scene" data-scene="5">
-            <img data-src="assets/web/06_amplop_pohon.jpg" alt="Amplop undangan di antara dahan pohon rindang" class="scene-img is-hidden" decoding="async">
-            <div class="envelope-slot" aria-label="Detail waktu dan lokasi">
-              <div class="envelope-letter">
-                <p class="env-kicker">Save the Date</p>
-                <div class="env-rule" aria-hidden="true"></div>
-                <p class="env-date" data-bind="dateLabel">Libur, 30 Februari 2027</p>
-                <p class="env-time" data-bind="timeLabel">13:00 WIB – Selesai</p>
-                <p class="env-place" data-bind="locationLabel">Deket Wetan 09/03, Lamongan</p>
-              </div>
-            </div>
-          </article>
-
-          <!-- Adegan 7: Penutup Senja, QS. Ar-Rum: 21 & Judul Akhir -->
-          <article class="scene" data-scene="6">
-            <img data-src="assets/web/07_penutup_senja.jpg" alt="Langit senja keemasan di atas puncak gerbang taman pernikahan" class="scene-img" decoding="async">
-            <div class="wash-sky" aria-hidden="true"></div>
-            <div class="scene-overlay slot-finale-sky">
-              <div class="finale-phase finale-phase-1">
-                <p class="narrative-copy">
-                  Dengan segala kerendahan hati,<br>
-                  kami mengundang Bapak/Ibu/Saudara/i<br>
-                  untuk hadir dan berbagi kebahagiaan.
-                </p>
-                <p class="story-signoff">Sampai Jumpa</p>
-              </div>
-
-              <div class="finale-phase finale-phase-2">
-                <p class="arabic-verse" dir="rtl" lang="ar">
-                  وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِّقَوْمٍ يَتَفَكَّرُونَ
-                </p>
-                <p class="verse-translation">
-                  “Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.”
-                </p>
-                <p class="verse-ref">QS. Ar-Rum: 21</p>
-              </div>
-
-              <div class="finale-phase finale-phase-3">
-                <p class="ending-kicker">The Wedding of</p>
-                <h2 class="ending-names">Naufal <span>&amp;</span> Izah</h2>
-                <p class="finale-date" data-bind="dateLabel">Libur, 30 Februari 2027</p>
-              </div>
-            </div>
+          <!-- Scene 5: Pesawat Kertas di Pohon Terbuka Jadi Lembar Undangan -->
+          <article class="scene" data-scene="4">
+            <img data-src="assets/web/05a_pesawat_v2.jpg" alt="Pesawat kertas putih di dahan pohon rindang berlangit biru terbuka menjadi kertas undangan" class="scene-img is-hidden" decoding="async">
           </article>
         </div>
 
@@ -229,10 +179,10 @@
           class="story-video is-hidden"
           playsinline
           preload="auto"
-          poster="assets/web/01_pembuka_senja.jpg"
+          poster="assets/web/01_gerbang_v2.jpg"
         ></video>
 
-        <!-- Partikel halus daun gugur & debu cahaya senja -->
+        <!-- Partikel halus debu cahaya siang & daun hijau tipis -->
         <canvas id="particleCanvas" class="particle-canvas" aria-hidden="true"></canvas>
 
         <!-- Audio latar -->
@@ -272,12 +222,11 @@
         </div>
       </section>
 
-      <!-- 3. PENUTUP FRAMELESS DI ATAS LATAR SENJA KLIP 7 (LANGSUNG NAMA LENGKAP) -->
+      <!-- 3. PENUTUP INTERAKTIF DI ATAS KERTAS PESAWAT TERBUKA -->
       <section id="detailsSheet" class="details-sheet is-hidden" aria-label="Detail Waktu dan Lokasi Undangan">
-        <img data-src="assets/web/07_penutup_senja.jpg" alt="" class="ending-bg" aria-hidden="true">
-        <div class="wash-sky" aria-hidden="true"></div>
+        <img data-src="assets/web/05b_kertas_v2.jpg" alt="" class="ending-bg" aria-hidden="true">
 
-        <div class="slot-ending-sky">
+        <div class="slot-ending-paper">
           <p class="ending-kicker">The Wedding of</p>
           <h2 class="ending-names ending-names--full">
             <span class="full-line" data-bind="groomFull">Muhammad Farikh Naufal Tajuddin</span>

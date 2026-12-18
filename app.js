@@ -1,6 +1,6 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [7, 8, 8, 8, 8, 8, 16];
+  const DEFAULT_DURATIONS = [12.6, 7.5, 8.0, 15.0, 7.0];
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function syncViewportHeight() {
@@ -63,7 +63,7 @@
   }, []);
   const TOTAL_DURATION = SCENE_DURATIONS.reduce((sum, d) => sum + d, 0);
   const SCENE_COUNT = SCENE_DURATIONS.length;
-  const CROSSFADE_DUR = 0.65;
+  const CROSSFADE_DUR = 0.55;
   const DEFAULT_SCENE_FADE_STARTS = SCENE_STARTS.map((s, idx) =>
     idx > 0 ? Math.max(0, s - CROSSFADE_DUR) : 0
   );
@@ -87,7 +87,7 @@
   const openDetailsBtn = document.getElementById("openDetailsBtn");
 
   const detailsSheet = document.getElementById("detailsSheet");
-  const endingContent = detailsSheet.querySelector(".slot-ending-sky");
+  const endingContent = detailsSheet.querySelector(".slot-ending-paper");
   const endingActions = detailsSheet.querySelector(".ending-actions");
   const backToStoryBtn = document.getElementById("backToStoryBtn");
   const mapsLink = document.getElementById("mapsLink");
@@ -104,11 +104,9 @@
     const eff = conn.effectiveType || "";
     const dl = typeof conn.downlink === "number" && conn.downlink > 0 ? conn.downlink : null;
 
-    // Hanya nonaktifkan video jika benar-benar 2G / Hemat Data / < 0.4 Mbps
     if (eff === "slow-2g" || eff === "2g" || (dl !== null && dl < 0.4)) {
       return "very-slow";
     }
-    // 3G atau 0.4 - 1.2 Mbps: tetap putar video animasi, cukup stream audio agar bandwidth fokus ke video
     if (eff === "3g" || (dl !== null && dl < 1.2)) {
       return "moderate";
     }
@@ -120,6 +118,9 @@
 
   let masterTl = null;
   let detailsTransitionTl = null;
+  let lastVideoSyncTs = 0;
+  let lastSyncedSceneIdx = -1;
+  let lastScene1PostDelay = false;
   let particlesActive = false;
   let particleRaf = null;
   let isPaused = false;
@@ -139,6 +140,7 @@
   const lastProgressVals = new Array(SCENE_COUNT).fill(-1);
   const sceneVideos = new Array(SCENE_COUNT).fill(null);
   const sceneVideoRates = new Array(SCENE_COUNT).fill(1);
+  const sceneVideoDelays = new Array(SCENE_COUNT).fill(0);
   const sceneHasVideo = new Array(SCENE_COUNT).fill(false);
   const sceneHideOverlay = new Array(SCENE_COUNT).fill(false);
 
@@ -307,7 +309,7 @@
   }
 
   /* -------------------------------------------------------
-     2. Bind data konfigurasi & nama tamu (?to=Nama+Tamu)
+     2. Bind data konfigurasi, meta tab browser & nama tamu
      ------------------------------------------------------- */
   function hydrateConfig() {
     const map = {
@@ -363,13 +365,13 @@
   }
 
   /* -------------------------------------------------------
-     3. Partikel halus daun gugur & debu cahaya senja
+     3. Partikel ringan debu cahaya siang & daun hijau tipis
      ------------------------------------------------------- */
   function initParticles() {
     if (prefersReducedMotion || !particleCanvas) return;
     const ctx = particleCanvas.getContext("2d");
     const items = [];
-    const count = 24;
+    const count = 18;
 
     function resize() {
       particleCanvas.width = particleCanvas.clientWidth || 390;
@@ -379,17 +381,17 @@
     window.addEventListener("resize", resize);
 
     for (let i = 0; i < count; i += 1) {
-      const isLeaf = i < 9;
+      const isLeaf = i < 4;
       items.push({
         isLeaf,
         x: Math.random() * particleCanvas.width,
         y: Math.random() * particleCanvas.height,
-        size: isLeaf ? 4 + Math.random() * 4 : 1.2 + Math.random() * 2,
-        vx: isLeaf ? 0.25 + Math.random() * 0.45 : (Math.random() - 0.5) * 0.2,
-        vy: isLeaf ? 0.45 + Math.random() * 0.55 : -0.15 - Math.random() * 0.25,
+        size: isLeaf ? 3.5 + Math.random() * 2.5 : 1.0 + Math.random() * 1.6,
+        vx: isLeaf ? 0.22 + Math.random() * 0.3 : (Math.random() - 0.5) * 0.16,
+        vy: isLeaf ? 0.38 + Math.random() * 0.42 : -0.12 - Math.random() * 0.18,
         angle: Math.random() * Math.PI * 2,
-        spin: (Math.random() - 0.5) * 0.03,
-        alpha: isLeaf ? 0.45 + Math.random() * 0.35 : 0.35 + Math.random() * 0.45,
+        spin: (Math.random() - 0.5) * 0.02,
+        alpha: isLeaf ? 0.28 + Math.random() * 0.22 : 0.26 + Math.random() * 0.34,
       });
     }
 
@@ -433,12 +435,12 @@
         ctx.translate(p.x, p.y);
         if (p.isLeaf) {
           ctx.rotate(p.angle);
-          ctx.fillStyle = "#E59838";
+          ctx.fillStyle = "#5F9C72";
           ctx.beginPath();
-          ctx.ellipse(0, 0, p.size, p.size * 0.52, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.fillStyle = "#FFF5D6";
+          ctx.fillStyle = "#FFFFFF";
           ctx.beginPath();
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
           ctx.fill();
@@ -476,7 +478,7 @@
   }
 
   /* -------------------------------------------------------
-     4. Progress bar helper (7 segmen sesuai durasi tiap adegan)
+     4. Progress bar helper (5 segmen sesuai durasi adegan V2)
      ------------------------------------------------------- */
   function updateProgressBars(currentTime) {
     progressFills.forEach((fill, idx) => {
@@ -515,6 +517,8 @@
     scenes.forEach((scene, idx) => {
       const mediaCfg = activeEntries[idx].mediaCfg;
       const img = scene.querySelector(".scene-img");
+      const delay = Number(mediaCfg.videoDelay) > 0 ? Number(mediaCfg.videoDelay) : 0;
+      sceneVideoDelays[idx] = delay;
       sceneHideOverlay[idx] = Boolean(mediaCfg.hideOverlay);
 
       if (mediaCfg.video && !slowNetworkMode) {
@@ -532,13 +536,13 @@
         video.setAttribute("playsinline", "");
         video.setAttribute("webkit-playsinline", "");
         video.dataset.videoSrc = mediaCfg.video;
-        if (idx === 0) {
-          video.poster = cfg.posterSrc || "assets/web/01_pembuka_senja.jpg";
-        }
 
         if (img && img.parentNode) {
           img.parentNode.insertBefore(video, img.nextSibling);
-          img.classList.add("is-hidden");
+          // Jika videoDelay === 0, sembunyikan gambar statis; jika Hybrid (delay > 0), biarkan .scene1-still tampil dulu
+          if (delay <= 0) {
+            img.classList.add("is-hidden");
+          }
         } else {
           scene.prepend(video);
         }
@@ -549,12 +553,13 @@
 
         if (sceneHideOverlay[idx]) {
           scene
-            .querySelectorAll(".envelope-slot, .scene-overlay, .wash-center, .wash-top, .wash-lower-sky, .wash-sky")
+            .querySelectorAll(".scene-overlay, .wash-top")
             .forEach((el) => el.classList.add("is-hidden"));
         }
       } else {
         sceneHideOverlay[idx] = false;
         sceneVideoRates[idx] = 1;
+        sceneVideoDelays[idx] = 0;
         if (img) {
           img.classList.remove("is-hidden");
         }
@@ -574,6 +579,10 @@
   }
 
   function syncSceneVideos(timelineTime, forcePlay = false) {
+    if (forcePlay) {
+      lastVideoSyncTs = typeof performance !== "undefined" ? performance.now() : Date.now();
+      lastSyncedSceneIdx = -1;
+    }
     sceneVideos.forEach((v, i) => {
       if (!v) return;
       if (!v.muted) v.muted = true;
@@ -581,15 +590,26 @@
 
       const fadeStart = DEFAULT_SCENE_FADE_STARTS[i];
       const sceneEnd = i < SCENE_COUNT - 1 ? SCENE_STARTS[i + 1] : TOTAL_DURATION;
+      if (timelineTime >= fadeStart - 2.5 && timelineTime < sceneEnd) {
+        ensureSceneMediaAttached(i);
+      }
       const isVisible = timelineTime >= fadeStart && timelineTime < sceneEnd;
 
       if (isVisible) {
+        const videoOrigin = sceneVideoOrigin[i] + (sceneVideoDelays[i] || 0);
+        if (timelineTime < videoOrigin) {
+          if (!v.paused) v.pause();
+          if (v.readyState >= 1 && v.currentTime > 0.05) {
+            v.currentTime = 0;
+          }
+          return;
+        }
+
         const rate = sceneVideoRates[i] || 1;
         if (v.playbackRate !== rate) v.playbackRate = rate;
-        const origin = sceneVideoOrigin[i];
-        const localTime = Math.max(0, (timelineTime - origin) * rate);
+        const localTime = Math.max(0, (timelineTime - videoOrigin) * rate);
         const hasDur = v.duration && Number.isFinite(v.duration) && v.duration > 0;
-        const maxTime = hasDur ? Math.max(0, v.duration - 0.04) : SCENE_DURATIONS[i];
+        const maxTime = hasDur ? Math.max(0, v.duration - 0.04) : Math.max(1, SCENE_DURATIONS[i] - (sceneVideoDelays[i] || 0));
         const clamped = Math.min(localTime, maxTime);
         const reachedEnd =
           (!forcePlay && !v.seeking && (v.ended || (hasDur && v.currentTime >= maxTime))) ||
@@ -601,7 +621,6 @@
             v.currentTime = clamped;
           }
         } else if (reachedEnd) {
-          // Tahan rapi di frame terakhir sampai transisi klip berikutnya selesai (jangan play() ulang ke frame 0)
           if (!v.paused) v.pause();
         } else {
           const needSeek =
@@ -636,13 +655,14 @@
     }
     sceneVideos[idx] = null;
     sceneHasVideo[idx] = false;
+    sceneVideoDelays[idx] = 0;
     sceneHideOverlay[idx] = false;
 
     const scene = scenes[idx];
     if (!scene) return;
 
     scene
-      .querySelectorAll(".envelope-slot, .scene-overlay, .wash-center, .wash-top, .wash-lower-sky, .wash-sky")
+      .querySelectorAll(".scene-overlay, .wash-top")
       .forEach((el) => el.classList.remove("is-hidden"));
 
     const img = scene.querySelector(".scene-img");
@@ -668,11 +688,11 @@
   }
 
   /* -------------------------------------------------------
-     6. GSAP 7-Scene Timeline (Hybrid Foto 2.5D + Video Klip)
+     6. GSAP 5-Scene Timeline (Hybrid + Super-Sharp Solo Zoom)
      ------------------------------------------------------- */
   function buildGsapStory() {
     if (typeof window.gsap === "undefined") {
-      showDetails();
+      showDetails(true);
       return;
     }
     const gsap = window.gsap;
@@ -682,24 +702,20 @@
       masterTl.kill();
     }
 
-    // Reset state
     gsap.set(scenes, { autoAlpha: 0 });
     gsap.set(scenes[0], { autoAlpha: 1 });
     scenes.forEach((s, idx) => {
       s.style.zIndex = String(idx + 1);
     });
-    gsap.set(".scene-overlay:not(.slot-finale-sky)", { opacity: 0, y: 12 });
-    gsap.set(".envelope-letter", { yPercent: 108, opacity: 0, scale: 0.96 });
-    gsap.set(".finale-phase", { opacity: 0, y: 10 });
+    gsap.set(".scene-overlay", { opacity: 0, y: 10 });
+    gsap.set(".scene1-still", { opacity: 1, scale: 1, xPercent: 0, yPercent: 0 });
 
     const cameraMotion = [
-      { from: { scale: 1.06, xPercent: 0, yPercent: 0.6, force3D: true }, to: { scale: 1.0, xPercent: 0, yPercent: -0.6, force3D: true } },
-      { from: { scale: 1.05, xPercent: 1.4, yPercent: 0, force3D: true }, to: { scale: 1.01, xPercent: -1.4, yPercent: -0.6, force3D: true } },
-      { from: { scale: 1.06, xPercent: 0, yPercent: 1.8, force3D: true }, to: { scale: 1.01, xPercent: -0.6, yPercent: -1.4, force3D: true } },
-      { from: { scale: 1.01, xPercent: -1.2, yPercent: 0.6, force3D: true }, to: { scale: 1.06, xPercent: 1.2, yPercent: -0.6, force3D: true } },
-      { from: { scale: 1.06, xPercent: 0, yPercent: 1.5, force3D: true }, to: { scale: 1.01, xPercent: 0, yPercent: -1, force3D: true } },
-      { from: { scale: 1.0, xPercent: 0, yPercent: 0.6, force3D: true }, to: { scale: 1.04, xPercent: 0, yPercent: -0.6, force3D: true } },
-      { from: { scale: 1.05, xPercent: 0, yPercent: 1.6, force3D: true }, to: { scale: 1.0, xPercent: 0, yPercent: 0, force3D: true } },
+      { from: { scale: 1.04, xPercent: 0, yPercent: 0.4, force3D: true }, to: { scale: 1.0, xPercent: 0, yPercent: -0.4, force3D: true } },
+      { from: { scale: 1.0, xPercent: 0, yPercent: 0, force3D: true }, to: { scale: 1.015, xPercent: 0, yPercent: -0.2, force3D: true } },
+      { from: { scale: 1.01, xPercent: -0.8, yPercent: 0.4, force3D: true }, to: { scale: 1.04, xPercent: 0.8, yPercent: -0.4, force3D: true } },
+      { from: { scale: 1.0, xPercent: 0, yPercent: 0, force3D: true }, to: { scale: 1.04, xPercent: 0, yPercent: -0.4, force3D: true } },
+      { from: { scale: 1.0, xPercent: 0, yPercent: 0, force3D: true }, to: { scale: 1.04, xPercent: 0, yPercent: 0, force3D: true } },
     ];
 
     masterTl = gsap.timeline({
@@ -707,7 +723,15 @@
       onUpdate: () => {
         const t = masterTl.time();
         updateProgressBars(t);
-        syncSceneVideos(t, false);
+        const curIdx = getCurrentSceneIndex();
+        const scene1PostDelay = curIdx === 0 && sceneVideoDelays[0] > 0 && t >= SCENE_STARTS[0] + sceneVideoDelays[0];
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        if (curIdx !== lastSyncedSceneIdx || scene1PostDelay !== lastScene1PostDelay || now - lastVideoSyncTs >= 120) {
+          lastSyncedSceneIdx = curIdx;
+          lastScene1PostDelay = scene1PostDelay;
+          lastVideoSyncTs = now;
+          syncSceneVideos(t, false);
+        }
       },
       onComplete: () => {
         pauseAllSceneVideos();
@@ -716,7 +740,7 @@
           if (!storyStage.classList.contains("is-hidden")) {
             showDetails(false);
           }
-        }, 300);
+        }, 120);
       },
     });
 
@@ -724,7 +748,8 @@
       const origIdx = activeEntries[index].origIdx;
       const start = SCENE_STARTS[index];
       const duration = SCENE_DURATIONS[index];
-      const fadeStart = index > 0 ? Math.max(0, start - CROSSFADE_DUR) : start;
+      const fadeDur = origIdx === 2 ? 0.42 : CROSSFADE_DUR;
+      const fadeStart = index > 0 ? Math.max(0, start - fadeDur) : start;
       const motionDuration = index > 0 ? duration + (start - fadeStart) : duration;
       const img = scene.querySelector(".scene-img");
       const motion = cameraMotion[origIdx] || cameraMotion[0];
@@ -735,7 +760,7 @@
           { autoAlpha: 0 },
           {
             autoAlpha: 1,
-            duration: Math.max(0.1, CROSSFADE_DUR - 0.02),
+            duration: Math.max(0.1, fadeDur - 0.02),
             ease: "power1.inOut",
             immediateRender: false,
           },
@@ -744,7 +769,7 @@
         masterTl.set(scenes[index - 1], { autoAlpha: 0 }, start - 0.01);
       }
 
-      if (!prefersReducedMotion && img && !sceneHasVideo[index] && origIdx !== 4) {
+      if (!prefersReducedMotion && img && !sceneHasVideo[index] && origIdx !== 0 && origIdx !== 3) {
         masterTl.fromTo(
           img,
           motion.from,
@@ -754,65 +779,139 @@
       }
 
       if (origIdx === 0) {
-        const overlay = scene.querySelector(".scene-overlay");
-        if (overlay && !sceneHideOverlay[index]) {
-          masterTl.set(overlay, { opacity: 0, y: 12, force3D: true }, start);
+        // Scene 1 (Hybrid): 0-3.8s zoom-out dari SMPN 2 LAMONGAN -> 3.8-12.6s clip_01b.mp4 solo Naufal & Izah
+        const stillEl = scene.querySelector(".scene1-still");
+        const introOverlay = scene.querySelector(".scene1-intro");
+        const groomName = scene.querySelector(".scene1-name--groom");
+        const brideName = scene.querySelector(".scene1-name--bride");
+        const vDelay = sceneHasVideo[index] ? (sceneVideoDelays[index] || 3.8) : 0;
+
+        if (stillEl) {
+          const zoomStartPose = { opacity: 1, scale: 2.05, xPercent: 2, yPercent: 24, rotation: 0.01, force3D: true };
+          const wideGatePose = { scale: 1, xPercent: 0, yPercent: 0, rotation: 0, force3D: true };
+
+          if (!prefersReducedMotion && vDelay > 0) {
+            gsap.set(stillEl, zoomStartPose);
+            masterTl.set(stillEl, zoomStartPose, start);
+            masterTl.to(
+              stillEl,
+              { ...wideGatePose, duration: Math.max(2.0, vDelay - 0.35), ease: "power2.inOut" },
+              start + 0.25
+            );
+          } else {
+            gsap.set(stillEl, { opacity: 1, scale: 1, xPercent: 0, yPercent: 0, force3D: true });
+            masterTl.set(stillEl, { opacity: 1, scale: 1, xPercent: 0, yPercent: 0, force3D: true }, start);
+            if (!prefersReducedMotion) {
+              masterTl.fromTo(stillEl, motion.from, { ...motion.to, duration: motionDuration, ease: "none" }, start);
+            }
+          }
+          if (sceneHasVideo[index] && vDelay > 0) {
+            masterTl.to(
+              stillEl,
+              { opacity: 0, duration: 0.16, ease: "none" },
+              start + vDelay
+            );
+          }
+        }
+
+        if (!sceneHideOverlay[index]) {
+          if (introOverlay) {
+            masterTl.set(introOverlay, { opacity: 0, y: 10, force3D: true }, start);
+            masterTl.fromTo(
+              introOverlay,
+              { opacity: 0, y: 10, force3D: true },
+              { opacity: 1, y: 0, duration: 0.85, ease: "power2.out", force3D: true },
+              start + 0.2
+            );
+            masterTl.to(
+              introOverlay,
+              { opacity: 0, y: -6, duration: 0.45, ease: "power1.in", force3D: true },
+              start + 3.05
+            );
+          }
+          if (groomName && sceneHasVideo[index]) {
+            masterTl.set(groomName, { opacity: 0, y: 10, force3D: true }, start);
+            masterTl.fromTo(
+              groomName,
+              { opacity: 0, y: 10, force3D: true },
+              { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 5.35
+            );
+            masterTl.to(
+              groomName,
+              { opacity: 0, y: -6, duration: 0.4, ease: "power1.in", force3D: true },
+              start + 8.15
+            );
+          }
+          if (brideName && sceneHasVideo[index]) {
+            masterTl.set(brideName, { opacity: 0, y: 10, force3D: true }, start);
+            masterTl.fromTo(
+              brideName,
+              { opacity: 0, y: 10, force3D: true },
+              { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 9.05
+            );
+            masterTl.to(
+              brideName,
+              { opacity: 0, y: -6, duration: 0.45, ease: "power1.in", force3D: true },
+              start + 12.0
+            );
+          }
+        }
+      } else if (origIdx === 1) {
+        // Scene 2: Ruang Kelas Sepi & Tipografi Papan Tulis Hijau
+        const boardOverlay = scene.querySelector(".slot-chalkboard");
+        if (boardOverlay && !sceneHideOverlay[index]) {
+          masterTl.set(boardOverlay, { opacity: 0, y: 6, force3D: true }, fadeStart);
           masterTl.fromTo(
-            overlay,
-            { opacity: 0, y: 12, force3D: true },
-            { opacity: 1, y: 0, duration: 1.1, ease: "power2.out", force3D: true },
-            start + 0.25
+            boardOverlay,
+            { opacity: 0, y: 6, force3D: true },
+            { opacity: 1, y: 0, duration: 0.85, ease: "power2.out", force3D: true, immediateRender: false },
+            start + 0.3
           );
         }
-      } else if (origIdx >= 1 && origIdx <= 3) {
+      } else if (origIdx === 2) {
+        // Scene 3: Kafe Kopi Hangat & Red Velvet (2022)
         const overlay = scene.querySelector(".scene-overlay");
         if (overlay && !sceneHideOverlay[index]) {
           masterTl.set(overlay, { opacity: 0, y: 10, force3D: true }, fadeStart);
           masterTl.fromTo(
             overlay,
             { opacity: 0, y: 10, force3D: true },
-            { opacity: 1, y: 0, duration: 0.9, ease: "power2.out", force3D: true, immediateRender: false },
+            { opacity: 1, y: 0, duration: 0.85, ease: "power2.out", force3D: true, immediateRender: false },
             start + 0.35
           );
         }
-      } else if (origIdx === 4) {
+      } else if (origIdx === 3) {
+        // Scene 4: Pengantin Taman 2027 (100% hardware video layer -> smooth solo zoom Naufal & Izah)
         const k = duration / 15;
         const mediaTarget = sceneVideos[index] || img;
-        const storyOverlay = scene.querySelector(".clip5-story");
-        const groomCard = scene.querySelector(".clip5-portrait--groom");
-        const brideCard = scene.querySelector(".clip5-portrait--bride");
+        const storyOverlay = scene.querySelector(".clip4-story");
+        const groomCard = scene.querySelector(".clip4-portrait--groom");
+        const brideCard = scene.querySelector(".clip4-portrait--bride");
 
         if (mediaTarget) {
-          const widePose = { scale: 1 / 1.4, xPercent: 0, yPercent: 0, force3D: true };
-          const groomPose = { scale: 1, xPercent: 12.5, yPercent: 6.5, force3D: true };
-          const bridePose = { scale: 1, xPercent: -12, yPercent: 3.5, force3D: true };
+          const widePose = { scale: 1, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
+          const groomPose = { scale: 2.1, xPercent: 37.8, yPercent: 22.0, rotation: 0.01, force3D: true };
+          const bridePose = { scale: 2.1, xPercent: -37.8, yPercent: 13.6, rotation: 0.01, force3D: true };
 
           gsap.set(mediaTarget, widePose);
           masterTl.set(mediaTarget, widePose, fadeStart);
           if (!prefersReducedMotion) {
-            // Fase 2: Zoom-in Naufal (berhenti pada scale 1:1 agar tajam tanpa upscaling GPU)
             masterTl.to(
               mediaTarget,
-              { ...groomPose, duration: 1.15 * k, ease: "sine.inOut" },
-              start + 3.35 * k
+              { ...groomPose, duration: 1.45 * k, ease: "power2.inOut" },
+              start + 3.3 * k
             );
-            // Fase 3: Zoom-out jeda napas
             masterTl.to(
               mediaTarget,
-              { ...widePose, duration: 0.9 * k, ease: "sine.inOut" },
-              start + 8.05 * k
+              { ...bridePose, duration: 1.55 * k, ease: "power2.inOut" },
+              start + 8.1 * k
             );
-            // Fase 4: Zoom-in Izah
             masterTl.to(
               mediaTarget,
-              { ...bridePose, duration: 1.1 * k, ease: "sine.inOut" },
-              start + 8.95 * k
-            );
-            // Fase 5: Zoom-out penutup kembali wide
-            masterTl.to(
-              mediaTarget,
-              { ...widePose, duration: 1.2 * k, ease: "sine.inOut" },
-              start + 13.65 * k
+              { ...widePose, duration: 1.4 * k, ease: "power2.inOut" },
+              start + 13.25 * k
             );
           }
         }
@@ -830,7 +929,7 @@
             masterTl.to(
               storyOverlay,
               { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.in", force3D: true },
-              start + 3.0 * k
+              start + 3.05 * k
             );
           }
           if (groomCard) {
@@ -839,12 +938,12 @@
               groomCard,
               { opacity: 0, y: 10, force3D: true },
               { opacity: 1, y: 0, duration: 0.7 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 4.3 * k
+              start + 4.35 * k
             );
             masterTl.to(
               groomCard,
               { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.in", force3D: true },
-              start + 7.8 * k
+              start + 7.95 * k
             );
           }
           if (brideCard) {
@@ -853,40 +952,24 @@
               brideCard,
               { opacity: 0, y: 10, force3D: true },
               { opacity: 1, y: 0, duration: 0.7 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 9.85 * k
+              start + 9.25 * k
             );
             masterTl.to(
               brideCard,
               { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.in", force3D: true },
-              start + 13.3 * k
+              start + 13.0 * k
             );
           }
         }
-      } else if (origIdx === 5) {
-        const letter = scene.querySelector(".envelope-letter");
-        if (letter && !sceneHideOverlay[index]) {
-          masterTl.to(letter, { yPercent: 0, opacity: 1, scale: 1, duration: 1.5, ease: "power3.out" }, start + 0.6);
-        }
-      } else if (origIdx === 6) {
-        const f1 = scene.querySelector(".finale-phase-1");
-        const f2 = scene.querySelector(".finale-phase-2");
-        const f3 = scene.querySelector(".finale-phase-3");
-
-        if (f1 && f2 && f3 && !sceneHideOverlay[index]) {
-          masterTl.to(f1, { opacity: 1, y: 0, duration: 0.85 }, start + 0.5);
-          masterTl.to(f1, { opacity: 0, duration: 0.6 }, start + 5.2);
-
-          masterTl.to(f2, { opacity: 1, y: 0, duration: 0.85 }, start + 5.7);
-          masterTl.to(f2, { opacity: 0, duration: 0.6 }, start + 11.7);
-
-          masterTl.to(f3, { opacity: 1, y: 0, duration: 0.85 }, start + 12.2);
-        }
       }
     });
+
+    // Anchor timeline end to TOTAL_DURATION so Scene 5 plays all 7.0s before transitioning to details
+    masterTl.to({}, { duration: 0.01 }, Math.max(0, TOTAL_DURATION - 0.01));
   }
 
   /* -------------------------------------------------------
-     6. Video Mode Player (saat storyMode === "video")
+     6B. Video Mode Player (saat storyMode === "video")
      ------------------------------------------------------- */
   function setupVideoMode() {
     gsapStage.classList.add("is-hidden");
@@ -901,7 +984,7 @@
 
     storyVideo.addEventListener("ended", () => {
       setPlayButtonState(true);
-      showDetails();
+      showDetails(false);
     });
   }
 
@@ -995,8 +1078,8 @@
     }
     const scene = scenes[idx];
     if (scene) {
-      const img = scene.querySelector(".scene-img:not(.is-hidden)");
-      if (img && !img.getAttribute("src") && img.dataset.src) {
+      const img = scene.querySelector(".scene-img");
+      if (img && !img.getAttribute("src") && img.dataset.src && (sceneVideoDelays[idx] > 0 || !img.classList.contains("is-hidden"))) {
         img.src = img.dataset.src;
       }
     }
@@ -1084,10 +1167,10 @@
       stageControls,
     ].filter(Boolean);
 
-    // Tahan #storyStage di bawah #detailsSheet selama crossfade agar latar senja menyatu tanpa kedip gelap
+    // Tahan #storyStage di bawah #detailsSheet selama crossfade agar kertas terbuka 05b menyatu mulus tanpa kedip
     detailsSheet.classList.remove("is-hidden");
     gsap.set(detailsSheet, { opacity: 0 });
-    if (endingContent) gsap.set(endingContent, { opacity: 0, y: 12 });
+    if (endingContent) gsap.set(endingContent, { opacity: 0, y: 10 });
     if (endingActions) gsap.set(endingActions, { opacity: 0, y: 6 });
 
     detailsTransitionTl = gsap.timeline({
@@ -1101,14 +1184,14 @@
     });
 
     if (fadeOutTargets.length) {
-      detailsTransitionTl.to(fadeOutTargets, { opacity: 0, duration: 0.65, ease: "power2.inOut" }, 0);
+      detailsTransitionTl.to(fadeOutTargets, { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 0);
     }
-    detailsTransitionTl.to(detailsSheet, { opacity: 1, duration: 1.15, ease: "power2.inOut" }, 0.05);
+    detailsTransitionTl.to(detailsSheet, { opacity: 1, duration: 0.85, ease: "power2.inOut" }, 0.05);
     if (endingContent) {
-      detailsTransitionTl.to(endingContent, { opacity: 1, y: 0, duration: 0.95, ease: "power2.out" }, 0.35);
+      detailsTransitionTl.to(endingContent, { opacity: 1, y: 0, duration: 0.85, ease: "power2.out" }, 0.25);
     }
     if (endingActions) {
-      detailsTransitionTl.to(endingActions, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.55);
+      detailsTransitionTl.to(endingActions, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.45);
     }
   }
 
@@ -1189,7 +1272,6 @@
       'italic 500 18px "Lora"',
       '500 24px "Caveat"',
       '500 16px "DM Sans"',
-      '400 20px "Amiri"',
     ];
     return Promise.race([
       Promise.all(specs.map((font) => document.fonts.load(font).catch(() => null))),
@@ -1407,7 +1489,7 @@
         try {
           const blob = isImg
             ? await fetchWithRetry(url, noopProgress, 25000, 1, bgAbort.signal)
-            : await fetchWithProgress(url, noopProgress, 25000, bgAbort.signal);
+            : await fetchWithProgress(url, noopProgress, 30000, bgAbort.signal);
           const blobUrl = URL.createObjectURL(blob);
           createdBlobUrls.push(blobUrl);
 
@@ -1426,7 +1508,7 @@
             item.videoEl.src = blobUrl;
             item.videoEl.load();
             const ok = await waitVideoReady(item.videoEl);
-            if (!ok) {
+            if (!ok && item.videoEl.parentNode) {
               item.videoEl.src = item.url;
               item.videoEl.load();
               const directOk = await waitVideoReady(item.videoEl);
@@ -1488,7 +1570,8 @@
       .map((videoEl, idx) => ({ idx, videoEl, url: videoEl ? videoEl.dataset.videoSrc : "" }))
       .filter((item) => item.videoEl && item.url);
 
-    const CRITICAL_SCENE_COUNT = Math.min(3, SCENE_COUNT);
+    // Fase A Kritis: Scene 1 (Hybrid) + Scene 2 (Ruang Kelas) + Audio + Font (~4.0 MB)
+    const CRITICAL_SCENE_COUNT = Math.min(2, SCENE_COUNT);
     const preloadAudio = Boolean(cfg.audioSrc && networkProfile === "fast");
 
     const criticalUrlList = [];
@@ -1500,6 +1583,9 @@
     scenes.forEach((scene, idx) => {
       const vUrl = (sceneVideos[idx] && sceneVideos[idx].dataset.videoSrc) || "";
       const isCrit = idx < CRITICAL_SCENE_COUNT;
+      const img = scene.querySelector(".scene-img:not(.is-hidden)");
+      const iUrl = img ? img.dataset.src || img.getAttribute("src") || "" : "";
+
       if (vUrl) {
         if (isCrit) {
           criticalUrlList.push(vUrl);
@@ -1507,10 +1593,21 @@
         } else {
           backgroundVideos.push({ idx, videoEl: sceneVideos[idx], url: vUrl });
         }
+        // Jika Scene Hybrid masih menampilkan .scene-img sebelum videoDelay, lampirkan langsung (memakai cache cover jika sama)
+        if (img && iUrl) {
+          if (iUrl === coverSrc && !img.getAttribute("src")) {
+            img.src = coverSrc;
+          }
+          if (isCrit) {
+            if (iUrl !== coverSrc) criticalUrlList.push(iUrl);
+            criticalImgs.push(img);
+          } else {
+            backgroundImgs.push(img);
+          }
+        }
         return;
       }
-      const img = scene.querySelector(".scene-img:not(.is-hidden)");
-      const iUrl = img ? img.dataset.src || img.getAttribute("src") || "" : "";
+
       if (iUrl) {
         if (isCrit) {
           if (iUrl !== coverSrc) criticalUrlList.push(iUrl);
@@ -1607,46 +1704,26 @@
       return;
     }
 
-    if (cfg.audioSrc && !preloadAudio) {
-      bgmAudio.preload = "metadata";
-      bgmAudio.src = cfg.audioSrc;
-    }
-
-    if (uniqueCriticalUrls.length === 0) {
-      await warmStoryFonts(1200);
-      startBackgroundPreload(uniqueBackgroundUrls, backgroundImgs, backgroundVideos, bgImgUrlSet);
-      finishPreload();
-      return;
-    }
-
-    const stateByUrl = new Map(
-      uniqueCriticalUrls.map((url) => [url, { received: 0, total: 0, done: false }])
-    );
+    const FALLBACK_WEIGHT = 900 * 1024;
+    const stateByUrl = new Map();
+    uniqueCriticalUrls.forEach((url) => {
+      stateByUrl.set(url, { received: 0, total: 0, done: false });
+    });
 
     let highestPct = 5;
     const recomputeProgress = () => {
-      let sumKnownTotal = 0;
-      let sumKnownReceived = 0;
-      let knownCount = 0;
-      let fractionSum = 0;
-
+      if (!uniqueCriticalUrls.length) {
+        setLoaderProgress(90);
+        return;
+      }
+      let loadedBytes = 0;
+      let totalBytes = 0;
       stateByUrl.forEach((st) => {
-        if (st.done) {
-          fractionSum += 1;
-        } else if (st.total > 0) {
-          fractionSum += Math.min(0.99, st.received / st.total);
-        }
-        if (st.total > 0) {
-          knownCount += 1;
-          sumKnownTotal += st.total;
-          sumKnownReceived += Math.min(st.received, st.total);
-        }
+        const expected = st.total > 0 ? st.total : st.done ? st.received || 1 : FALLBACK_WEIGHT;
+        loadedBytes += st.done ? expected : Math.min(st.received, expected);
+        totalBytes += expected;
       });
-
-      const ratio =
-        knownCount === uniqueCriticalUrls.length && sumKnownTotal > 0
-          ? sumKnownReceived / sumKnownTotal
-          : fractionSum / uniqueCriticalUrls.length;
+      const ratio = totalBytes > 0 ? Math.min(1, loadedBytes / totalBytes) : 1;
       const nextPct = 5 + ratio * 85;
       if (nextPct > highestPct) {
         highestPct = nextPct;
@@ -1663,7 +1740,6 @@
       const blobMap = new Map();
       const failedUrls = new Set();
 
-      // Fase A (Kritis): unduh cepat aset 3 adegan awal + audio agar "Buka Cerita" 2x lebih cepat siap
       let queueIdx = 0;
       const concurrency = Math.min(3, uniqueCriticalUrls.length);
       const runWorker = async () => {
@@ -1709,13 +1785,15 @@
       };
 
       await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
-
       window.clearTimeout(globalCeilingTimer);
 
-      // Pasang Blob URL ke gambar kritis (atau cache cover/URL langsung jika gagal)
       criticalImgs.forEach((imgEl) => {
         const orig = imgEl.dataset.src || imgEl.getAttribute("src");
         if (!orig) return;
+        if (orig === coverSrc) {
+          imgEl.src = coverSrc;
+          return;
+        }
         imgEl.src = blobMap.has(orig) ? blobMap.get(orig) : orig;
       });
 
@@ -1725,7 +1803,6 @@
         bgmAudio.src = blobMap.get(cfg.audioSrc);
         bgmAudio.load();
       } else if (cfg.audioSrc) {
-        // Fallback streaming langsung pada jaringan lambat/terbatas tanpa menahan tombol Buka Cerita
         bgmAudio.preload = "metadata";
         bgmAudio.src = cfg.audioSrc;
       }
@@ -1741,7 +1818,6 @@
         }
       }
 
-      // Decode gambar kritis di GPU + tunggu frame awal video kritis & audio Blob + font (90% -> 100%)
       const allImgsToDecode = [...criticalImgs];
       const mediaReadyCount = Math.max(1, allImgsToDecode.length + readyVideos.length + (hasAudioBlob ? 1 : 0));
       let decoded = 0;
@@ -1777,7 +1853,6 @@
         warmStoryFonts(1200),
       ]);
 
-      // Fase B (Background senyap): lanjutkan Klip 4, Klip 5, Foto 7 & Penutup tanpa menahan tombol Buka Cerita
       startBackgroundPreload(uniqueBackgroundUrls, backgroundImgs, backgroundVideos, bgImgUrlSet);
       finishPreload();
     } catch (_) {
@@ -1847,7 +1922,6 @@
       });
       finishPreload();
     } catch (_) {
-      // Jika assets/story.mp4 belum tersedia, otomatis fallback ke mode hybrid GSAP
       cfg.storyMode = "gsap";
       storyVideo.classList.add("is-hidden");
       gsapStage.classList.remove("is-hidden");
@@ -1880,7 +1954,7 @@
   preloadAllAssets();
 
   function seekVideoFrameForHash(videoEl, offsetSec) {
-    if (!videoEl) return;
+    if (!videoEl || offsetSec < 0) return;
     const seekOnce = () => {
       const maxT =
         videoEl.duration && Number.isFinite(videoEl.duration)
@@ -1904,7 +1978,7 @@
       showDetails(true);
       return;
     }
-    const match = hash.match(/^#adegan-([1-7])$/);
+    const match = hash.match(/^#adegan-([1-5])$/);
     if (match) {
       const requestedOrigIdx = Number(match[1]) - 1;
       let activeIdx = activeEntries.findIndex((e) => e.origIdx === requestedOrigIdx);
@@ -1917,7 +1991,8 @@
       detailsSheet.classList.add("is-hidden");
       storyStage.classList.remove("is-hidden");
       storyStage.removeAttribute("aria-hidden");
-      const offset = resolvedOrigIdx === 6 ? 8.5 : resolvedOrigIdx === 5 ? 5.5 : 2.0;
+      const previewOffsets = [0.4, 2.5, 2.5, 6.0, 0.8];
+      const offset = previewOffsets[resolvedOrigIdx] || 2.0;
       const targetTime = Math.min(TOTAL_DURATION - 0.1, SCENE_STARTS[activeIdx] + offset);
       setPlayButtonState(true);
       ensureSceneMediaAttached(activeIdx);
@@ -1930,7 +2005,10 @@
         ensureSceneMediaAttached(activeIdx);
         pauseAllSceneVideos();
         if (sceneVideos[activeIdx]) {
-          seekVideoFrameForHash(sceneVideos[activeIdx], offset);
+          const vDelay = sceneVideoDelays[activeIdx] || 0;
+          if (offset >= vDelay) {
+            seekVideoFrameForHash(sceneVideos[activeIdx], offset - vDelay);
+          }
         }
       });
     }
@@ -1944,10 +2022,20 @@
     storyStage.removeAttribute("aria-hidden");
     startBackgroundAudio(true);
 
+    // iOS Safari gesture-unlock video pertama saat tombol ditekan (jeda lagi jika memakai videoDelay Hybrid)
     if (cfg.storyMode !== "video" && sceneVideos[0]) {
-      sceneVideos[0].muted = true;
-      sceneVideos[0].volume = 0;
-      sceneVideos[0].play().catch(() => {});
+      const v0 = sceneVideos[0];
+      v0.muted = true;
+      v0.volume = 0;
+      const p = v0.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (sceneVideoDelays[0] > 0 && masterTl && masterTl.time() < sceneVideoDelays[0]) {
+            v0.pause();
+            if (v0.readyState >= 1) v0.currentTime = 0;
+          }
+        }).catch(() => {});
+      }
     }
 
     if (!prefersReducedMotion && typeof window.gsap !== "undefined") {
@@ -2082,7 +2170,6 @@
     const keyUpper = (e.key || "").toUpperCase();
     const mod = e.ctrlKey || e.metaKey;
 
-    // Blokir shortcut umum Developer Tools & View Source
     if (
       e.key === "F12" ||
       (mod && e.shiftKey && (code === "KeyI" || code === "KeyJ" || code === "KeyC" || keyUpper === "I" || keyUpper === "J" || keyUpper === "C")) ||
