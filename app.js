@@ -131,6 +131,7 @@
   const createdBlobUrls = [];
   const lastProgressVals = new Array(SCENE_COUNT).fill(-1);
   const sceneVideos = new Array(SCENE_COUNT).fill(null);
+  const sceneVideoRates = new Array(SCENE_COUNT).fill(1);
   const sceneHasVideo = new Array(SCENE_COUNT).fill(false);
   const sceneHideOverlay = new Array(SCENE_COUNT).fill(false);
 
@@ -494,11 +495,14 @@
       sceneHideOverlay[idx] = Boolean(mediaCfg.hideOverlay);
 
       if (mediaCfg.video && !slowNetworkMode) {
+        const rate = Number(mediaCfg.playbackRate) > 0 ? Number(mediaCfg.playbackRate) : 1;
         const video = document.createElement("video");
         video.className = "scene-video";
         video.muted = true;
         video.defaultMuted = true;
         video.volume = 0;
+        video.defaultPlaybackRate = rate;
+        video.playbackRate = rate;
         video.playsInline = true;
         video.preload = "auto";
         video.setAttribute("muted", "");
@@ -517,6 +521,7 @@
         }
 
         sceneVideos[idx] = video;
+        sceneVideoRates[idx] = rate;
         sceneHasVideo[idx] = true;
 
         if (sceneHideOverlay[idx]) {
@@ -526,6 +531,7 @@
         }
       } else {
         sceneHideOverlay[idx] = false;
+        sceneVideoRates[idx] = 1;
         if (img) {
           img.classList.remove("is-hidden");
         }
@@ -555,8 +561,10 @@
       const isVisible = timelineTime >= fadeStart && timelineTime < sceneEnd;
 
       if (isVisible) {
+        const rate = sceneVideoRates[i] || 1;
+        if (v.playbackRate !== rate) v.playbackRate = rate;
         const origin = sceneVideoOrigin[i];
-        const localTime = Math.max(0, timelineTime - origin);
+        const localTime = Math.max(0, (timelineTime - origin) * rate);
         const hasDur = v.duration && Number.isFinite(v.duration) && v.duration > 0;
         const maxTime = hasDur ? Math.max(0, v.duration - 0.04) : SCENE_DURATIONS[i];
         const clamped = Math.min(localTime, maxTime);
@@ -737,11 +745,10 @@
         const overlay = scene.querySelector(".scene-overlay");
         if (overlay && !sceneHideOverlay[index]) {
           masterTl.set(overlay, { opacity: 0, y: 10, force3D: true }, fadeStart);
-          masterTl.set(overlay, { opacity: 0, y: 10, force3D: true }, start);
           masterTl.fromTo(
             overlay,
             { opacity: 0, y: 10, force3D: true },
-            { opacity: 1, y: 0, duration: 0.9, ease: "power2.out", force3D: true },
+            { opacity: 1, y: 0, duration: 0.9, ease: "power2.out", force3D: true, immediateRender: false },
             start + 0.35
           );
         }
@@ -1100,10 +1107,49 @@
     return loaded.then(() => (typeof imgEl.decode === "function" ? imgEl.decode().catch(() => {}) : undefined));
   }
 
+  function revealCoverIfReady(coverEl) {
+    if (!coverEl) return;
+    if (coverEl.complete && coverEl.naturalWidth > 0) {
+      coverEl.classList.add("is-loaded");
+    }
+  }
+
   function waitCoverReady(coverEl, maxWaitMs = 4000) {
     if (!coverEl) return Promise.resolve();
+    let settled = false;
+    const decodePromise = decodeImageElement(coverEl).then(() => {
+      settled = true;
+      revealCoverIfReady(coverEl);
+    });
+    const timeoutPromise = new Promise((resolve) => {
+      window.setTimeout(() => {
+        if (!settled && !coverEl.complete) {
+          coverEl.addEventListener("load", () => {
+            decodeImageElement(coverEl).then(() => revealCoverIfReady(coverEl));
+          }, { once: true });
+        }
+        revealCoverIfReady(coverEl);
+        resolve();
+      }, maxWaitMs);
+    });
+    return Promise.race([decodePromise, timeoutPromise]);
+  }
+
+  function warmStoryFonts(maxWaitMs = 1200) {
+    if (!document.fonts || typeof document.fonts.load !== "function") {
+      return Promise.resolve();
+    }
+    const specs = [
+      '400 18px "Lora"',
+      '500 18px "Lora"',
+      'italic 400 18px "Lora"',
+      'italic 500 18px "Lora"',
+      '500 24px "Caveat"',
+      '500 16px "DM Sans"',
+      '400 20px "Amiri"',
+    ];
     return Promise.race([
-      decodeImageElement(coverEl),
+      Promise.allSettled(specs.map((font) => document.fonts.load(font))),
       new Promise((resolve) => window.setTimeout(resolve, maxWaitMs)),
     ]);
   }
@@ -1347,6 +1393,7 @@
               }),
             ]
           : []),
+        warmStoryFonts(1200),
       ]);
       finishPreload();
       return;
@@ -1517,6 +1564,7 @@
               }),
             ]
           : []),
+        warmStoryFonts(1200),
       ]);
       finishPreload();
     } catch (_) {

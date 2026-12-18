@@ -7,15 +7,15 @@ window.WEDDING_CONFIG = {
     nick: "Naufal",
     fullName: "Muhammad Farikh Naufal Tajuddin",
     relation: "Putra dari",
-    father: "Bapak ...",
-    mother: "Ibu ...",
+    father: "Bapak Namin",
+    mother: "Ibu Lilik",
   },
   bride: {
     nick: "Izah",
     fullName: "Izah Maya Zabrina",
     relation: "Putri dari",
-    father: "Bapak ...",
-    mother: "Ibu ...",
+    father: "Bapak Agus",
+    mother: "Ibu Mariati",
   },
   event: {
     dateLabel: "Libur, 30 Februari 2027",
@@ -45,7 +45,7 @@ window.WEDDING_CONFIG = {
     { video: "assets/web/clip_01.mp4", duration: 7.0, enabled: true },                      // Klip 1: Video + overlay HTML
     { video: "assets/web/clip_02.mp4", duration: 7.5, enabled: true },                      // Klip 2: Video micro-motion + overlay HTML                      // Klip 2: Video micro-motion + overlay HTML
     { video: null, duration: 7.0, enabled: true },                      // Klip 3: Foto HD + GSAP
-    { video: "assets/web/clip_04.mp4", duration: 6.0, enabled: true },                      // Klip 4: Video + overlay HTML (7 dtk)
+    { video: "assets/web/clip_04.mp4", duration: 6.0, playbackRate: 0.8, enabled: true }, // Klip 4: Video kafe slow-mo 0.8x + overlay HTML
     { video: "assets/web/clip_05.mp4", duration: 15.0, enabled: true },                      // Klip 5: Video pengantin 2027 + zoom mempelai (15 dtk)
     { video: null, duration: 8.0, hideOverlay: true, enabled: false },  // Klip 6: Dinonaktifkan sementara (Klip 5 -> 7)
     { video: null, duration: 16.0, enabled: true },                     // Klip 7: Foto HD + GSAP (3 fase, 16 dtk)

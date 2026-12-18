@@ -100,20 +100,45 @@ a:focus-visible {
   z-index: 30;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  background-color: var(--ink-forest);
+}
+
+.cover-lqip {
+  position: absolute;
+  inset: -24px;
+  z-index: 0;
+  background-image: url("data:image/jpeg;base64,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");
+  background-size: cover;
+  background-position: center;
+  filter: blur(18px) saturate(1.08);
+  transform: scale(1.06);
+  pointer-events: none;
 }
 
 .cover-bg {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.65s ease-out, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.cover-bg.is-loaded {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .cover-scrim {
   position: absolute;
   inset: 0;
+  z-index: 2;
   background: linear-gradient(
     to bottom,
     rgba(22, 31, 26, 0.58) 0%,
@@ -125,7 +150,7 @@ a:focus-visible {
 
 .cover-content {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -435,25 +460,23 @@ a:focus-visible {
   );
 }
 
-/* Clip 2: pangkas kabut terang agar tidak silau, tambah vignette gelap tipis & kontras halus */
-.scene[data-scene="1"] .scene-img,
-.scene[data-scene="1"] .scene-video {
-  filter: brightness(0.92) contrast(1.06) saturate(1.03);
-}
-
+/* Clip 2: atas tetap terang bersih untuk teks, tengah-bawah gelap hangat (tanpa CSS filter agar video 60fps di HP) */
 .scene[data-scene="1"] .wash-top {
   background:
     linear-gradient(
       to bottom,
-      rgba(251, 245, 232, 0.22) 0%,
-      rgba(251, 245, 232, 0.26) 14%,
-      rgba(251, 245, 232, 0.12) 28%,
+      rgba(251, 245, 232, 0.52) 0%,
+      rgba(251, 245, 232, 0.56) 15%,
+      rgba(251, 245, 232, 0.26) 29%,
       rgba(251, 245, 232, 0) 42%
     ),
-    radial-gradient(
-      circle at 50% 44%,
-      rgba(22, 31, 26, 0.08) 0%,
-      rgba(22, 31, 26, 0.24) 100%
+    linear-gradient(
+      to bottom,
+      rgba(22, 31, 26, 0.04) 0%,
+      rgba(22, 31, 26, 0.05) 36%,
+      rgba(22, 31, 26, 0.18) 60%,
+      rgba(22, 31, 26, 0.32) 84%,
+      rgba(22, 31, 26, 0.42) 100%
     );
 }
 
@@ -495,6 +518,8 @@ a:focus-visible {
   text-align: center;
   pointer-events: none;
   will-change: transform, opacity;
+  contain: layout style;
+  backface-visibility: hidden;
 }
 
 .scene-overlay--center {
@@ -570,7 +595,7 @@ a:focus-visible {
   font-weight: 500;
   color: #8F5A12;
   transform: rotate(-1deg);
-  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96), 0 0 22px rgba(253, 248, 238, 0.72);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96);
 }
 
 .narrative-copy {
@@ -583,7 +608,7 @@ a:focus-visible {
   letter-spacing: 0;
   text-wrap: balance;
   color: var(--ink-espresso);
-  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96), 0 0 24px rgba(253, 248, 238, 0.78);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96);
 }
 
 .narrative-copy em {
@@ -1027,5 +1052,10 @@ a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .particle-canvas {
     display: none;
+  }
+
+  .cover-bg {
+    transform: none;
+    transition: opacity 0.2s ease;
   }
 }
