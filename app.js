@@ -1,6 +1,7 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [15.8, 7.0, 8.5, 16.5, 5.8];
+  const DEFAULT_DURATIONS = [15.8, 7.0, 8.5, 17.5, 5.8];
+  const STATIC_SCENE1_DURATION = 5.8;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function syncViewportHeight() {
@@ -56,18 +57,28 @@
   const scenes = activeEntries.map((e) => e.sceneEl);
   const progressSegs = activeEntries.map((e) => e.segEl).filter(Boolean);
   const progressFills = activeEntries.map((e) => e.fillEl).filter(Boolean);
-  const SCENE_DURATIONS = activeEntries.map((e) => e.duration);
-  const SCENE_STARTS = SCENE_DURATIONS.reduce((acc, dur, idx) => {
-    acc.push(idx === 0 ? 0 : acc[idx - 1] + SCENE_DURATIONS[idx - 1]);
-    return acc;
-  }, []);
-  const TOTAL_DURATION = SCENE_DURATIONS.reduce((sum, d) => sum + d, 0);
-  const SCENE_COUNT = SCENE_DURATIONS.length;
+  const SCENE_COUNT = activeEntries.length;
   const CROSSFADE_DUR = 1.15;
-  const DEFAULT_SCENE_FADE_STARTS = SCENE_STARTS.map((s, idx) =>
-    idx > 0 ? Math.max(0, s - CROSSFADE_DUR) : 0
-  );
-  const sceneVideoOrigin = [...DEFAULT_SCENE_FADE_STARTS];
+  let SCENE_DURATIONS = activeEntries.map((e) => e.duration);
+  let SCENE_STARTS = [];
+  let TOTAL_DURATION = 0;
+  let DEFAULT_SCENE_FADE_STARTS = [];
+  let sceneVideoOrigin = [];
+
+  function recomputeTimelineMetrics() {
+    SCENE_DURATIONS = activeEntries.map((e, idx) =>
+      e.origIdx === 0 && !sceneHasVideo[idx] ? STATIC_SCENE1_DURATION : e.duration
+    );
+    SCENE_STARTS = SCENE_DURATIONS.reduce((acc, dur, idx) => {
+      acc.push(idx === 0 ? 0 : acc[idx - 1] + SCENE_DURATIONS[idx - 1]);
+      return acc;
+    }, []);
+    TOTAL_DURATION = SCENE_DURATIONS.reduce((sum, d) => sum + d, 0);
+    DEFAULT_SCENE_FADE_STARTS = SCENE_STARTS.map((s, idx) =>
+      idx > 0 ? Math.max(0, s - CROSSFADE_DUR) : 0
+    );
+    sceneVideoOrigin = [...DEFAULT_SCENE_FADE_STARTS];
+  }
 
   function resetSceneVideoOrigins(directIdx = -1) {
     for (let i = 0; i < SCENE_COUNT; i += 1) {
@@ -138,6 +149,7 @@
   let audioVolTween = null;
   let audioFadeTimeout = null;
   let assetsReady = false;
+  let preloadStarted = false;
   let readyPromise = Promise.resolve();
   const createdBlobUrls = [];
   const lastProgressVals = new Array(SCENE_COUNT).fill(-1);
@@ -148,6 +160,20 @@
   const sceneVideoDelays = new Array(SCENE_COUNT).fill(0);
   const sceneHasVideo = new Array(SCENE_COUNT).fill(false);
   const sceneHideOverlay = new Array(SCENE_COUNT).fill(false);
+  const sceneFallbackInFlight = new Array(SCENE_COUNT).fill(false);
+
+  recomputeTimelineMetrics();
+
+  function focusQuietly(el) {
+    if (!el || typeof el.focus !== "function") return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (_) {
+      try {
+        el.focus();
+      } catch (__) {}
+    }
+  }
 
   /* -------------------------------------------------------
      1. Helper Ikon Play/Pause & Audio Ease-In Engine
@@ -541,6 +567,11 @@
         video.setAttribute("playsinline", "");
         video.setAttribute("webkit-playsinline", "");
         video.dataset.videoSrc = mediaCfg.video;
+        video.addEventListener("error", () => {
+          const curSrc = video.getAttribute("src") || "";
+          if (!curSrc || curSrc.indexOf("blob:") === 0) return;
+          fallbackSceneToImage(idx);
+        });
 
         if (img && img.parentNode) {
           img.parentNode.insertBefore(video, img.nextSibling);
@@ -568,6 +599,11 @@
           introV.setAttribute("playsinline", "");
           introV.setAttribute("webkit-playsinline", "");
           introV.dataset.videoSrc = mediaCfg.introVideo;
+          introV.addEventListener("error", () => {
+            const curSrc = introV.getAttribute("src") || "";
+            if (!curSrc || curSrc.indexOf("blob:") === 0) return;
+            fallbackSceneToImage(idx);
+          });
           if (img && img.parentNode) {
             img.classList.add("is-hidden");
             img.parentNode.insertBefore(introV, img.nextSibling);
@@ -588,6 +624,7 @@
             .forEach((el) => el.classList.add("is-hidden"));
         }
       } else {
+        sceneHasVideo[idx] = false;
         sceneHideOverlay[idx] = false;
         sceneVideoRates[idx] = 1;
         sceneVideoDelays[idx] = 0;
@@ -596,6 +633,8 @@
         }
       }
     });
+
+    recomputeTimelineMetrics();
   }
 
   function pauseAllSceneVideos() {
@@ -721,49 +760,58 @@
   }
 
   async function fallbackSceneToImage(idx) {
-    if (idx === 0 && scene1IntroVideo) {
-      if (scene1IntroVideo.parentNode) {
-        scene1IntroVideo.pause();
-        scene1IntroVideo.parentNode.removeChild(scene1IntroVideo);
+    if (sceneFallbackInFlight[idx]) return;
+    if (!sceneHasVideo[idx] && !(idx === 0 && scene1IntroVideo)) return;
+    sceneFallbackInFlight[idx] = true;
+    try {
+      if (idx === 0 && scene1IntroVideo) {
+        if (scene1IntroVideo.parentNode) {
+          scene1IntroVideo.pause();
+          scene1IntroVideo.parentNode.removeChild(scene1IntroVideo);
+        }
+        scene1IntroVideo = null;
       }
-      scene1IntroVideo = null;
-    }
-    const video = sceneVideos[idx];
-    if (video && video.parentNode) {
-      video.pause();
-      video.parentNode.removeChild(video);
-    }
-    sceneVideos[idx] = null;
-    sceneHasVideo[idx] = false;
-    sceneVideoDelays[idx] = 0;
-    sceneHideOverlay[idx] = false;
-
-    const scene = scenes[idx];
-    if (!scene) return;
-
-    scene
-      .querySelectorAll(".scene-overlay, .wash-top")
-      .forEach((el) => el.classList.remove("is-hidden"));
-
-    const img = scene.querySelector(".scene-img");
-    if (img) {
-      if (!img.getAttribute("src") && img.dataset.src) {
-        img.src = img.dataset.src;
+      const video = sceneVideos[idx];
+      if (video && video.parentNode) {
+        video.pause();
+        video.parentNode.removeChild(video);
       }
-      img.classList.remove("is-hidden");
-      await decodeImageElement(img);
-    }
+      sceneVideos[idx] = null;
+      sceneHasVideo[idx] = false;
+      sceneVideoDelays[idx] = 0;
+      sceneHideOverlay[idx] = false;
 
-    const prevTime = masterTl ? masterTl.time() : 0;
-    const wasPaused = isPaused || !masterTl || masterTl.paused();
-    buildGsapStory();
-    if (masterTl) {
-      if (wasPaused) {
-        masterTl.pause(prevTime);
-      } else {
-        masterTl.play(prevTime);
+      const scene = scenes[idx];
+      if (!scene) return;
+
+      scene
+        .querySelectorAll(".scene-overlay, .wash-top")
+        .forEach((el) => el.classList.remove("is-hidden"));
+
+      const img = scene.querySelector(".scene-img");
+      if (img) {
+        if (!img.getAttribute("src") && img.dataset.src) {
+          img.src = img.dataset.src;
+        }
+        img.classList.remove("is-hidden");
+        await decodeImageElement(img);
       }
-      updateProgressBars(prevTime);
+
+      const prevTime = masterTl ? masterTl.time() : 0;
+      const wasPaused = isPaused || !masterTl || masterTl.paused();
+      recomputeTimelineMetrics();
+      buildGsapStory();
+      if (masterTl) {
+        const clampedTime = Math.min(prevTime, Math.max(0, TOTAL_DURATION - 0.1));
+        if (wasPaused) {
+          masterTl.pause(clampedTime);
+        } else {
+          masterTl.play(clampedTime);
+        }
+        updateProgressBars(clampedTime);
+      }
+    } finally {
+      sceneFallbackInFlight[idx] = false;
     }
   }
 
@@ -910,7 +958,9 @@
 
         if (!sceneHideOverlay[index]) {
           if (introOverlay) {
-            const introEnd = Math.max(2.0, vDelay - 1.1);
+            const introEnd = sceneHasVideo[index]
+              ? Math.max(2.0, vDelay - 1.1)
+              : Math.max(2.8, duration - 1.5);
             masterTl.set(introOverlay, { opacity: 0, y: 12, force3D: true }, start);
             masterTl.fromTo(
               introOverlay,
@@ -1028,7 +1078,7 @@
         }
       } else if (origIdx === 3) {
         // Scene 4: Pengantin Taman 2027 (2K 1530x2720 statis hidup -> Hero Portrait Zoom 1.66x -> 1.72x)
-        const k = duration / 16.5;
+        const k = duration / 17.5;
         const mediaTarget = sceneVideos[index] || img;
         const storyOverlay = scene.querySelector(".clip4-story");
         const groomCard = scene.querySelector(".clip4-portrait--groom");
@@ -1048,33 +1098,33 @@
           if (!prefersReducedMotion) {
             masterTl.to(
               mediaTarget,
-              { ...wideAlivePose, duration: Math.max(0.5, (start + 3.6 * k) - fadeStart), ease: "none" },
+              { ...wideAlivePose, duration: Math.max(0.5, (start + 3.0 * k) - fadeStart), ease: "none" },
               fadeStart
             );
             masterTl.to(
               mediaTarget,
-              { ...groomInPose, duration: 1.8 * k, ease: "power2.inOut" },
-              start + 3.6 * k
+              { ...groomInPose, duration: 1.4 * k, ease: "power2.inOut" },
+              start + 3.0 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...groomCreepPose, duration: 3.2 * k, ease: "none" },
-              start + 5.4 * k
+              { ...groomCreepPose, duration: 4.4 * k, ease: "none" },
+              start + 4.4 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...brideInPose, duration: 2.0 * k, ease: "power2.inOut" },
-              start + 8.6 * k
+              { ...brideInPose, duration: 1.6 * k, ease: "power2.inOut" },
+              start + 8.8 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...brideCreepPose, duration: 3.2 * k, ease: "none" },
-              start + 10.6 * k
+              { ...brideCreepPose, duration: 4.4 * k, ease: "none" },
+              start + 10.4 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...wideEndPose, duration: 1.5 * k, ease: "power2.inOut" },
-              start + 13.8 * k
+              { ...wideEndPose, duration: 1.4 * k, ease: "power2.inOut" },
+              start + 14.8 * k
             );
           }
         }
@@ -1086,13 +1136,13 @@
             masterTl.fromTo(
               storyOverlay,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.85 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 0.4 * k
+              { opacity: 1, y: 0, duration: 0.75 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 0.35 * k
             );
             masterTl.to(
               storyOverlay,
-              { opacity: 0, y: -6, duration: 0.5 * k, ease: "power1.inOut", force3D: true },
-              start + 3.1 * k
+              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
+              start + 2.7 * k
             );
           }
           if (groomCard) {
@@ -1100,13 +1150,13 @@
             masterTl.fromTo(
               groomCard,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.8 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 4.7 * k
+              { opacity: 1, y: 0, duration: 0.7 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 4.1 * k
             );
             masterTl.to(
               groomCard,
-              { opacity: 0, y: -6, duration: 0.55 * k, ease: "power1.inOut", force3D: true },
-              start + 8.1 * k
+              { opacity: 0, y: -6, duration: 0.5 * k, ease: "power1.inOut", force3D: true },
+              start + 8.3 * k
             );
           }
           if (brideCard) {
@@ -1114,13 +1164,13 @@
             masterTl.fromTo(
               brideCard,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.8 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 9.9 * k
+              { opacity: 1, y: 0, duration: 0.7 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 10.1 * k
             );
             masterTl.to(
               brideCard,
-              { opacity: 0, y: -6, duration: 0.55 * k, ease: "power1.inOut", force3D: true },
-              start + 13.3 * k
+              { opacity: 0, y: -6, duration: 0.5 * k, ease: "power1.inOut", force3D: true },
+              start + 14.3 * k
             );
           }
         }
@@ -1158,6 +1208,12 @@
 
   function playStoryFromStart(opts = {}) {
     clearHoldState();
+    ensurePreloadStarted();
+    ensureSceneMediaAttached(0);
+    const activeEl = document.activeElement;
+    if (activeEl && (detailsSheet.contains(activeEl) || coverGate.contains(activeEl))) {
+      focusQuietly(togglePlayBtn);
+    }
     if (detailsTransitionTl) {
       detailsTransitionTl.kill();
       detailsTransitionTl = null;
@@ -1234,14 +1290,26 @@
   }
 
   function ensureSceneMediaAttached(idx) {
-    if (idx === 0 && scene1IntroVideo && !scene1IntroVideo.getAttribute("src") && scene1IntroVideo.dataset.videoSrc) {
-      scene1IntroVideo.src = scene1IntroVideo.dataset.videoSrc;
-      scene1IntroVideo.load();
+    if (idx === 0 && scene1IntroVideo) {
+      if (scene1IntroVideo.error) {
+        fallbackSceneToImage(0);
+        return;
+      }
+      if (!scene1IntroVideo.getAttribute("src") && scene1IntroVideo.dataset.videoSrc) {
+        scene1IntroVideo.src = scene1IntroVideo.dataset.videoSrc;
+        scene1IntroVideo.load();
+      }
     }
     const v = sceneVideos[idx];
-    if (v && !v.getAttribute("src") && v.dataset.videoSrc) {
-      v.src = v.dataset.videoSrc;
-      v.load();
+    if (v) {
+      if (v.error) {
+        fallbackSceneToImage(idx);
+        return;
+      }
+      if (!v.getAttribute("src") && v.dataset.videoSrc) {
+        v.src = v.dataset.videoSrc;
+        v.load();
+      }
     }
     const scene = scenes[idx];
     if (scene) {
@@ -1318,6 +1386,10 @@
 
     if (immediate || prefersReducedMotion || typeof window.gsap === "undefined") {
       stopParticles();
+      const activeEl = document.activeElement;
+      if (activeEl && (storyStage.contains(activeEl) || coverGate.contains(activeEl))) {
+        focusQuietly(mapsLink || backToStoryBtn);
+      }
       storyStage.classList.add("is-hidden");
       storyStage.setAttribute("aria-hidden", "true");
       detailsSheet.classList.remove("is-hidden");
@@ -1349,6 +1421,10 @@
     detailsTransitionTl = gsap.timeline({
       onComplete: () => {
         stopParticles();
+        const activeEl = document.activeElement;
+        if (activeEl && (storyStage.contains(activeEl) || coverGate.contains(activeEl))) {
+          focusQuietly(mapsLink || backToStoryBtn);
+        }
         storyStage.classList.add("is-hidden");
         storyStage.setAttribute("aria-hidden", "true");
         gsap.set(fadeOutTargets, { clearProps: "opacity" });
@@ -1705,9 +1781,18 @@
           const matchingVideos = videosByUrl.get(url) || [];
           for (const item of matchingVideos) {
             if (!item.videoEl || !item.videoEl.parentNode) continue;
+            if (item.videoEl.error) {
+              await fallbackSceneToImage(item.idx);
+              continue;
+            }
             if (!item.videoEl.getAttribute("src")) {
               item.videoEl.src = item.url;
               item.videoEl.load();
+              const directOk = await waitVideoReady(item.videoEl);
+              if (!directOk) {
+                await fallbackSceneToImage(item.idx);
+              }
+            } else if (item.videoEl.readyState < 2) {
               const directOk = await waitVideoReady(item.videoEl);
               if (!directOk) {
                 await fallbackSceneToImage(item.idx);
@@ -1750,9 +1835,9 @@
         .filter((item) => item.videoEl && item.url),
     ];
 
-    // Fase A Kritis: Scene 1 (Hybrid) + Scene 2 (Ruang Kelas) + Audio + Font (~4.0 MB)
+    // Fase A Kritis: Scene 1 (Hybrid) + Scene 2 (Ruang Kelas) + Font (audio streaming mulai 0:00 agar cepat masuk)
     const CRITICAL_SCENE_COUNT = Math.min(2, SCENE_COUNT);
-    const preloadAudio = Boolean(cfg.audioSrc && networkProfile === "fast");
+    const preloadAudio = Boolean(cfg.audioSrc && networkProfile === "fast" && AUDIO_START_SEC > 0);
 
     const criticalUrlList = [];
     const criticalImgs = [];
@@ -1816,14 +1901,12 @@
       const u = imgEl.dataset.src || imgEl.getAttribute("src") || "";
       if (u && u !== coverSrc && !criticalUrlSet.has(u)) bgUrlList.push(u);
     });
-    if (endingBg) {
-      const eUrl = endingBg.dataset.src || endingBg.getAttribute("src") || "";
+    if (endingBg && !endingBg.getAttribute("src")) {
+      const eUrl = endingBg.dataset.src || "";
       if (eUrl && eUrl !== coverSrc && !criticalUrlSet.has(eUrl)) {
         bgUrlList.push(eUrl);
       }
-      if (!endingBg.getAttribute("src")) {
-        backgroundImgs.push(endingBg);
-      }
+      backgroundImgs.push(endingBg);
     }
     const uniqueBackgroundUrls = Array.from(new Set(bgUrlList));
 
@@ -2125,6 +2208,12 @@
     }
   }
 
+  function ensurePreloadStarted() {
+    if (preloadStarted) return;
+    preloadStarted = true;
+    preloadAllAssets();
+  }
+
   /* -------------------------------------------------------
      9. Wire Events, Deep-Link Hash & Init
      ------------------------------------------------------- */
@@ -2137,7 +2226,6 @@
     setupHybridScenes();
     buildGsapStory();
   }
-  preloadAllAssets();
 
   function seekVideoFrameForHash(videoEl, offsetSec) {
     if (!videoEl || offsetSec < 0) return;
@@ -2164,6 +2252,7 @@
       showDetails(true);
       return;
     }
+    ensurePreloadStarted();
     const match = hash.match(/^#adegan-([1-5])$/);
     if (match) {
       const requestedOrigIdx = Number(match[1]) - 1;
@@ -2177,7 +2266,7 @@
       detailsSheet.classList.add("is-hidden");
       storyStage.classList.remove("is-hidden");
       storyStage.removeAttribute("aria-hidden");
-      const previewOffsets = [0.9, 2.5, 2.5, 6.8, 0.8];
+      const previewOffsets = [0.9, 2.5, 2.5, 6.5, 0.8];
       const offset = previewOffsets[resolvedOrigIdx] || 2.0;
       const targetTime = Math.min(TOTAL_DURATION - 0.1, SCENE_STARTS[activeIdx] + offset);
       setPlayButtonState(true);
@@ -2202,7 +2291,11 @@
     }
   }
 
+  const initialHash = (window.location.hash || "").toLowerCase();
   applyHashRoute();
+  if (initialHash !== "#detail") {
+    ensurePreloadStarted();
+  }
   window.addEventListener("hashchange", applyHashRoute);
 
   openStoryBtn.addEventListener("click", () => {
@@ -2261,10 +2354,17 @@
     });
   });
 
-  // Proteksi media (blokir hold simpan gambar/video, drag, dan sorot teks)
-  document.addEventListener("contextmenu", (e) => e.preventDefault());
+  // Proteksi media (blokir hold simpan gambar/video, drag, dan sorot teks kecuali alamat acara)
+  function isCopyableEventTarget(target) {
+    return Boolean(target && typeof target.closest === "function" && target.closest(".ending-meta"));
+  }
+  document.addEventListener("contextmenu", (e) => {
+    if (!isCopyableEventTarget(e.target)) e.preventDefault();
+  });
   document.addEventListener("dragstart", (e) => e.preventDefault());
-  document.addEventListener("selectstart", (e) => e.preventDefault());
+  document.addEventListener("selectstart", (e) => {
+    if (!isCopyableEventTarget(e.target)) e.preventDefault();
+  });
 
   // IG/WA Story gesture: Tap singkat (<220ms) = Next/Prev, Tahan (>=220ms) = Hold-to-Pause
   const HOLD_THRESHOLD_MS = 220;
@@ -2313,6 +2413,7 @@
         window.clearTimeout(holdTimer);
         holdTimer = null;
         pointerDownPos = null;
+        suppressClickUntil = Date.now() + 400;
       }
     });
 
@@ -2341,8 +2442,8 @@
         const dx = Math.abs(e.clientX - pointerDownPos.x);
         const dy = Math.abs(e.clientY - pointerDownPos.y);
         pointerDownPos = null;
+        suppressClickUntil = Date.now() + 400;
         if (dx <= 24 && dy <= 24) {
-          suppressClickUntil = Date.now() + 400;
           onTap();
         }
       } else {
@@ -2394,6 +2495,15 @@
       e.preventDefault();
       goNextScene();
     } else if (e.key === " ") {
+      const focused = document.activeElement;
+      const tag = focused && focused.tagName ? focused.tagName.toUpperCase() : "";
+      const isTapZone = Boolean(focused && focused.classList && focused.classList.contains("tap-zone"));
+      if (
+        !isTapZone &&
+        (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")
+      ) {
+        return;
+      }
       e.preventDefault();
       togglePlayPause();
     }
