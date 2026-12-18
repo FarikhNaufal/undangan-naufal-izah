@@ -21,9 +21,9 @@ window.WEDDING_CONFIG = {
     dateLabel: "Libur, 30 Februari 2027",
     timeLabel: "13:00 WIB – Selesai",
     locationLabel: "Deket Wetan 09/03, Lamongan",
-    lat: -7.116833,
-    lng: 112.443139,
-    mapsUrl: "https://www.google.com/maps?q=-7.116833,112.443139",
+    lat: -7.1207813,
+    lng: 112.3954019,
+    mapsUrl: "https://www.google.com/maps?q=-7.1207813,112.3954019",
   },
   // Mode cerita: "gsap" (memakai per-adegan foto HD / video klip dari `sceneMedia` di bawah)
   // atau "video" (memutar 1 file MP4 penuh di assets/story.mp4)
