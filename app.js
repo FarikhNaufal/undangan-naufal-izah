@@ -3,6 +3,13 @@
   const DEFAULT_DURATIONS = [7, 8, 8, 8, 8, 8, 16];
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  function syncViewportHeight() {
+    document.documentElement.style.setProperty("--app-height", `${window.innerHeight}px`);
+  }
+  syncViewportHeight();
+  window.addEventListener("resize", syncViewportHeight, { passive: true });
+  window.addEventListener("orientationchange", syncViewportHeight, { passive: true });
+
   // DOM References
   const coverGate = document.getElementById("coverGate");
   const guestNameEl = document.getElementById("guestName");
@@ -1185,7 +1192,7 @@
       '400 20px "Amiri"',
     ];
     return Promise.race([
-      Promise.allSettled(specs.map((font) => document.fonts.load(font))),
+      Promise.all(specs.map((font) => document.fonts.load(font).catch(() => null))),
       new Promise((resolve) => window.setTimeout(resolve, maxWaitMs)),
     ]);
   }
@@ -1203,8 +1210,37 @@
     return clean || "application/octet-stream";
   }
 
+  function createAbortController() {
+    if (typeof window.AbortController === "function") {
+      return new window.AbortController();
+    }
+    const listeners = [];
+    const signal = {
+      aborted: false,
+      addEventListener(type, fn) {
+        if (type === "abort" && typeof fn === "function") listeners.push(fn);
+      },
+      removeEventListener(type, fn) {
+        const idx = listeners.indexOf(fn);
+        if (idx !== -1) listeners.splice(idx, 1);
+      },
+    };
+    return {
+      signal,
+      abort() {
+        if (signal.aborted) return;
+        signal.aborted = true;
+        listeners.slice().forEach((fn) => {
+          try {
+            fn();
+          } catch (_) {}
+        });
+      },
+    };
+  }
+
   async function fetchWithProgress(url, onProgress, timeoutMs = 14000, parentSignal = null) {
-    const controller = new AbortController();
+    const controller = createAbortController();
     let timedOut = false;
     const timer = window.setTimeout(() => {
       timedOut = true;
@@ -1221,7 +1257,9 @@
     }
 
     try {
-      const res = await fetch(url, { signal: controller.signal });
+      const fetchOpts =
+        typeof window.AbortController === "function" ? { signal: controller.signal } : {};
+      const res = await fetch(url, fetchOpts);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status} for ${url}`);
       }
@@ -1336,7 +1374,7 @@
 
   function startBackgroundPreload(backgroundUrls, backgroundImgs, backgroundVideos, bgImgUrlSet) {
     if (!backgroundUrls.length) return;
-    const bgAbort = new AbortController();
+    const bgAbort = createAbortController();
     const bgTimer = window.setTimeout(() => {
       bgAbort.abort();
     }, 45000);
@@ -1423,9 +1461,11 @@
       }
     };
 
-    Promise.all(Array.from({ length: concurrency }, () => runBgWorker())).finally(() => {
-      window.clearTimeout(bgTimer);
-    });
+    const clearBgTimer = () => window.clearTimeout(bgTimer);
+    Promise.all(Array.from({ length: concurrency }, () => runBgWorker())).then(
+      clearBgTimer,
+      clearBgTimer
+    );
   }
 
   async function preloadHybridAssets() {
@@ -1458,7 +1498,7 @@
     const backgroundVideos = [];
 
     scenes.forEach((scene, idx) => {
-      const vUrl = sceneVideos[idx]?.dataset.videoSrc || "";
+      const vUrl = (sceneVideos[idx] && sceneVideos[idx].dataset.videoSrc) || "";
       const isCrit = idx < CRITICAL_SCENE_COUNT;
       if (vUrl) {
         if (isCrit) {
@@ -1614,7 +1654,7 @@
       }
     };
 
-    const globalAbort = new AbortController();
+    const globalAbort = createAbortController();
     const globalCeilingTimer = window.setTimeout(() => {
       globalAbort.abort();
     }, 25000);
