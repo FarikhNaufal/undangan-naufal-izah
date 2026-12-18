@@ -324,6 +324,22 @@
       }
     });
 
+    const coupleLabel = `${cfg.groom.nick} & ${cfg.bride.nick}`;
+    const eventSummary = [cfg.event.dateLabel, cfg.event.timeLabel, cfg.event.locationLabel]
+      .filter(Boolean)
+      .join(" · ");
+    document.title = `The Wedding of ${coupleLabel} — ${cfg.event.dateLabel}`;
+
+    const setMetaContent = (selector, value) => {
+      const el = document.querySelector(selector);
+      if (el && value) el.setAttribute("content", value);
+    };
+    setMetaContent('meta[name="description"]', `Undangan pernikahan ${coupleLabel} — ${eventSummary}.`);
+    setMetaContent('meta[property="og:title"]', `The Wedding of ${coupleLabel}`);
+    setMetaContent('meta[property="og:description"]', eventSummary);
+    setMetaContent('meta[name="twitter:title"]', `The Wedding of ${coupleLabel}`);
+    setMetaContent('meta[name="twitter:description"]', eventSummary);
+
     mapsLink.href = cfg.event.mapsUrl;
 
     const params = new URLSearchParams(window.location.search);
@@ -964,6 +980,21 @@
     }
   }
 
+  function ensureSceneMediaAttached(idx) {
+    const v = sceneVideos[idx];
+    if (v && !v.getAttribute("src") && v.dataset.videoSrc) {
+      v.src = v.dataset.videoSrc;
+      v.load();
+    }
+    const scene = scenes[idx];
+    if (scene) {
+      const img = scene.querySelector(".scene-img:not(.is-hidden)");
+      if (img && !img.getAttribute("src") && img.dataset.src) {
+        img.src = img.dataset.src;
+      }
+    }
+  }
+
   function jumpToScene(sceneIndex) {
     const safeIdx = Math.max(0, Math.min(SCENE_COUNT - 1, sceneIndex));
     if (cfg.storyMode === "video" && storyVideo.duration) {
@@ -971,6 +1002,7 @@
       return;
     }
     if (!masterTl) return;
+    ensureSceneMediaAttached(safeIdx);
     sceneVideos.forEach((v, i) => {
       if (!v || i === safeIdx) return;
       if (!v.paused) v.pause();
@@ -1005,6 +1037,10 @@
 
   function showDetails(immediate = false) {
     clearHoldState();
+    const endingBg = detailsSheet.querySelector(".ending-bg");
+    if (endingBg && !endingBg.getAttribute("src") && endingBg.dataset.src) {
+      endingBg.src = endingBg.dataset.src;
+    }
     if (cfg.storyMode === "video") {
       storyVideo.pause();
     } else {
@@ -1298,6 +1334,100 @@
     });
   }
 
+  function startBackgroundPreload(backgroundUrls, backgroundImgs, backgroundVideos, bgImgUrlSet) {
+    if (!backgroundUrls.length) return;
+    const bgAbort = new AbortController();
+    const bgTimer = window.setTimeout(() => {
+      bgAbort.abort();
+    }, 45000);
+
+    const imgsByUrl = new Map();
+    backgroundImgs.forEach((imgEl) => {
+      const orig = imgEl.dataset.src || imgEl.getAttribute("src");
+      if (!orig) return;
+      if (!imgsByUrl.has(orig)) imgsByUrl.set(orig, []);
+      imgsByUrl.get(orig).push(imgEl);
+    });
+
+    const videosByUrl = new Map();
+    backgroundVideos.forEach((item) => {
+      if (!videosByUrl.has(item.url)) videosByUrl.set(item.url, []);
+      videosByUrl.get(item.url).push(item);
+    });
+
+    let queueIdx = 0;
+    const concurrency = Math.min(2, backgroundUrls.length);
+    const noopProgress = () => {};
+
+    const runBgWorker = async () => {
+      while (queueIdx < backgroundUrls.length) {
+        if (bgAbort.signal.aborted) break;
+        const url = backgroundUrls[queueIdx];
+        queueIdx += 1;
+        const isImg = bgImgUrlSet.has(url);
+
+        try {
+          const blob = isImg
+            ? await fetchWithRetry(url, noopProgress, 25000, 1, bgAbort.signal)
+            : await fetchWithProgress(url, noopProgress, 25000, bgAbort.signal);
+          const blobUrl = URL.createObjectURL(blob);
+          createdBlobUrls.push(blobUrl);
+
+          const matchingImgs = imgsByUrl.get(url) || [];
+          matchingImgs.forEach((imgEl) => {
+            if (!imgEl.getAttribute("src")) {
+              imgEl.src = blobUrl;
+              decodeImageElement(imgEl);
+            }
+          });
+
+          const matchingVideos = videosByUrl.get(url) || [];
+          for (const item of matchingVideos) {
+            if (!item.videoEl || !item.videoEl.parentNode) continue;
+            if (item.videoEl.getAttribute("src")) continue;
+            item.videoEl.src = blobUrl;
+            item.videoEl.load();
+            const ok = await waitVideoReady(item.videoEl);
+            if (!ok) {
+              item.videoEl.src = item.url;
+              item.videoEl.load();
+              const directOk = await waitVideoReady(item.videoEl);
+              if (!directOk) {
+                await fallbackSceneToImage(item.idx);
+              }
+            }
+            if (!storyStage.classList.contains("is-hidden") && masterTl && !isPaused) {
+              syncSceneVideos(masterTl.time(), false);
+            }
+          }
+        } catch (_) {
+          const matchingImgs = imgsByUrl.get(url) || [];
+          matchingImgs.forEach((imgEl) => {
+            if (!imgEl.getAttribute("src") && imgEl.dataset.src) {
+              imgEl.src = imgEl.dataset.src;
+            }
+          });
+          const matchingVideos = videosByUrl.get(url) || [];
+          for (const item of matchingVideos) {
+            if (!item.videoEl || !item.videoEl.parentNode) continue;
+            if (!item.videoEl.getAttribute("src")) {
+              item.videoEl.src = item.url;
+              item.videoEl.load();
+              const directOk = await waitVideoReady(item.videoEl);
+              if (!directOk) {
+                await fallbackSceneToImage(item.idx);
+              }
+            }
+          }
+        }
+      }
+    };
+
+    Promise.all(Array.from({ length: concurrency }, () => runBgWorker())).finally(() => {
+      window.clearTimeout(bgTimer);
+    });
+  }
+
   async function preloadHybridAssets() {
     // Tahap 0: Pastikan gambar sampul awal selesai dimuat & dirender sebelum antrean cerita dimulai
     const coverBg = document.querySelector(".cover-bg");
@@ -1307,10 +1437,10 @@
     const coverSrc = coverBg ? coverBg.getAttribute("src") || "" : "";
     const endingBg = detailsSheet.querySelector(".ending-bg");
     const activeSceneImgs = scenes
-      .map((scene) => scene.querySelector(".scene-img:not(.is-hidden)"))
-      .filter(Boolean);
+      .map((scene, idx) => ({ idx, imgEl: scene.querySelector(".scene-img:not(.is-hidden)") }))
+      .filter((item) => Boolean(item.imgEl));
     const deferredImgs = [
-      ...activeSceneImgs,
+      ...activeSceneImgs.map((item) => item.imgEl),
       ...(endingBg ? [endingBg] : []),
     ].filter((el) => el.dataset.src || el.getAttribute("src"));
 
@@ -1318,34 +1448,72 @@
       .map((videoEl, idx) => ({ idx, videoEl, url: videoEl ? videoEl.dataset.videoSrc : "" }))
       .filter((item) => item.videoEl && item.url);
 
-    const imgUrlSet = new Set(
-      deferredImgs
-        .map((el) => el.dataset.src || el.getAttribute("src"))
-        .filter((u) => Boolean(u) && u !== coverSrc)
-    );
+    const CRITICAL_SCENE_COUNT = Math.min(3, SCENE_COUNT);
     const preloadAudio = Boolean(cfg.audioSrc && networkProfile === "fast");
 
-    // Urutkan aset sesuai urutan pemutaran adegan agar progres awal langsung mengunci Klip 1 -> penutup
-    const orderedUrls = [];
+    const criticalUrlList = [];
+    const criticalImgs = [];
+    const criticalVideos = [];
+    const backgroundImgs = [];
+    const backgroundVideos = [];
+
     scenes.forEach((scene, idx) => {
       const vUrl = sceneVideos[idx]?.dataset.videoSrc || "";
+      const isCrit = idx < CRITICAL_SCENE_COUNT;
       if (vUrl) {
-        orderedUrls.push(vUrl);
+        if (isCrit) {
+          criticalUrlList.push(vUrl);
+          criticalVideos.push({ idx, videoEl: sceneVideos[idx], url: vUrl });
+        } else {
+          backgroundVideos.push({ idx, videoEl: sceneVideos[idx], url: vUrl });
+        }
         return;
       }
       const img = scene.querySelector(".scene-img:not(.is-hidden)");
       const iUrl = img ? img.dataset.src || img.getAttribute("src") || "" : "";
-      if (iUrl && iUrl !== coverSrc) {
-        orderedUrls.push(iUrl);
+      if (iUrl) {
+        if (isCrit) {
+          if (iUrl !== coverSrc) criticalUrlList.push(iUrl);
+          criticalImgs.push(img);
+        } else {
+          backgroundImgs.push(img);
+        }
       }
+    });
+
+    if (preloadAudio) criticalUrlList.push(cfg.audioSrc);
+    const uniqueCriticalUrls = Array.from(new Set(criticalUrlList));
+    const criticalUrlSet = new Set(uniqueCriticalUrls);
+
+    const bgUrlList = [];
+    backgroundVideos.forEach((item) => {
+      if (!criticalUrlSet.has(item.url)) bgUrlList.push(item.url);
+    });
+    backgroundImgs.forEach((imgEl) => {
+      const u = imgEl.dataset.src || imgEl.getAttribute("src") || "";
+      if (u && u !== coverSrc && !criticalUrlSet.has(u)) bgUrlList.push(u);
     });
     if (endingBg) {
       const eUrl = endingBg.dataset.src || endingBg.getAttribute("src") || "";
-      if (eUrl && eUrl !== coverSrc) orderedUrls.push(eUrl);
+      if (eUrl && eUrl !== coverSrc && !criticalUrlSet.has(eUrl)) {
+        bgUrlList.push(eUrl);
+      }
+      if (!endingBg.getAttribute("src")) {
+        backgroundImgs.push(endingBg);
+      }
     }
-    if (preloadAudio) orderedUrls.push(cfg.audioSrc);
+    const uniqueBackgroundUrls = Array.from(new Set(bgUrlList));
 
-    const uniqueUrls = Array.from(new Set(orderedUrls));
+    const critImgUrlSet = new Set(
+      criticalImgs
+        .map((el) => el.dataset.src || el.getAttribute("src"))
+        .filter((u) => Boolean(u) && u !== coverSrc && criticalUrlSet.has(u))
+    );
+    const bgImgUrlSet = new Set(
+      backgroundImgs
+        .map((el) => el.dataset.src || el.getAttribute("src"))
+        .filter((u) => Boolean(u) && u !== coverSrc && !criticalUrlSet.has(u))
+    );
 
     const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
     if (!isHttp || typeof window.fetch !== "function") {
@@ -1404,13 +1572,15 @@
       bgmAudio.src = cfg.audioSrc;
     }
 
-    if (uniqueUrls.length === 0) {
+    if (uniqueCriticalUrls.length === 0) {
+      await warmStoryFonts(1200);
+      startBackgroundPreload(uniqueBackgroundUrls, backgroundImgs, backgroundVideos, bgImgUrlSet);
       finishPreload();
       return;
     }
 
     const stateByUrl = new Map(
-      uniqueUrls.map((url) => [url, { received: 0, total: 0, done: false }])
+      uniqueCriticalUrls.map((url) => [url, { received: 0, total: 0, done: false }])
     );
 
     let highestPct = 5;
@@ -1434,9 +1604,9 @@
       });
 
       const ratio =
-        knownCount === uniqueUrls.length && sumKnownTotal > 0
+        knownCount === uniqueCriticalUrls.length && sumKnownTotal > 0
           ? sumKnownReceived / sumKnownTotal
-          : fractionSum / uniqueUrls.length;
+          : fractionSum / uniqueCriticalUrls.length;
       const nextPct = 5 + ratio * 85;
       if (nextPct > highestPct) {
         highestPct = nextPct;
@@ -1447,22 +1617,22 @@
     const globalAbort = new AbortController();
     const globalCeilingTimer = window.setTimeout(() => {
       globalAbort.abort();
-    }, 30000);
+    }, 25000);
 
     try {
       const blobMap = new Map();
       const failedUrls = new Set();
 
-      // Antrean maks 3 unduhan paralel berurutan agar server lokal & Wi-Fi HP tidak tersumbat
+      // Fase A (Kritis): unduh cepat aset 3 adegan awal + audio agar "Buka Cerita" 2x lebih cepat siap
       let queueIdx = 0;
-      const concurrency = Math.min(3, uniqueUrls.length);
+      const concurrency = Math.min(3, uniqueCriticalUrls.length);
       const runWorker = async () => {
-        while (queueIdx < uniqueUrls.length) {
+        while (queueIdx < uniqueCriticalUrls.length) {
           if (globalAbort.signal.aborted) break;
-          const url = uniqueUrls[queueIdx];
+          const url = uniqueCriticalUrls[queueIdx];
           queueIdx += 1;
           const st = stateByUrl.get(url);
-          const isImg = imgUrlSet.has(url);
+          const isImg = critImgUrlSet.has(url);
           try {
             const blob = isImg
               ? await fetchWithRetry(
@@ -1502,8 +1672,8 @@
 
       window.clearTimeout(globalCeilingTimer);
 
-      // Pasang Blob URL ke gambar aktif (atau fallback URL langsung jika fetch gagal / sudah ter-cache cover)
-      deferredImgs.forEach((imgEl) => {
+      // Pasang Blob URL ke gambar kritis (atau cache cover/URL langsung jika gagal)
+      criticalImgs.forEach((imgEl) => {
         const orig = imgEl.dataset.src || imgEl.getAttribute("src");
         if (!orig) return;
         imgEl.src = blobMap.has(orig) ? blobMap.get(orig) : orig;
@@ -1521,7 +1691,7 @@
       }
 
       const readyVideos = [];
-      for (const item of activeVideos) {
+      for (const item of criticalVideos) {
         if (failedUrls.has(item.url) || !blobMap.has(item.url)) {
           await fallbackSceneToImage(item.idx);
         } else {
@@ -1531,8 +1701,8 @@
         }
       }
 
-      // Decode gambar di GPU + tunggu frame awal video & audio Blob (90% -> 100%)
-      const allImgsToDecode = [...deferredImgs];
+      // Decode gambar kritis di GPU + tunggu frame awal video kritis & audio Blob + font (90% -> 100%)
+      const allImgsToDecode = [...criticalImgs];
       const mediaReadyCount = Math.max(1, allImgsToDecode.length + readyVideos.length + (hasAudioBlob ? 1 : 0));
       let decoded = 0;
       await Promise.all([
@@ -1566,6 +1736,9 @@
           : []),
         warmStoryFonts(1200),
       ]);
+
+      // Fase B (Background senyap): lanjutkan Klip 4, Klip 5, Foto 7 & Penutup tanpa menahan tombol Buka Cerita
+      startBackgroundPreload(uniqueBackgroundUrls, backgroundImgs, backgroundVideos, bgImgUrlSet);
       finishPreload();
     } catch (_) {
       window.clearTimeout(globalCeilingTimer);
@@ -1707,12 +1880,14 @@
       const offset = resolvedOrigIdx === 6 ? 8.5 : resolvedOrigIdx === 5 ? 5.5 : 2.0;
       const targetTime = Math.min(TOTAL_DURATION - 0.1, SCENE_STARTS[activeIdx] + offset);
       setPlayButtonState(true);
+      ensureSceneMediaAttached(activeIdx);
       pauseAllSceneVideos();
       if (masterTl) {
         masterTl.pause(targetTime);
         updateProgressBars(targetTime);
       }
       readyPromise.then(() => {
+        ensureSceneMediaAttached(activeIdx);
         pauseAllSceneVideos();
         if (sceneVideos[activeIdx]) {
           seekVideoFrameForHash(sceneVideos[activeIdx], offset);
