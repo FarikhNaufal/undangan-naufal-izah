@@ -92,7 +92,10 @@
   const backToStoryBtn = document.getElementById("backToStoryBtn");
   const mapsLink = document.getElementById("mapsLink");
 
-  const AUDIO_START_SEC = Number(cfg.audioStartSec) >= 0 ? Number(cfg.audioStartSec) : 80;
+  const AUDIO_START_SEC =
+    cfg.audioStartSec !== undefined && cfg.audioStartSec !== null && Number(cfg.audioStartSec) >= 0
+      ? Number(cfg.audioStartSec)
+      : 0;
   const AUDIO_FADE_IN_SEC = Number(cfg.audioFadeInSec) > 0 ? Number(cfg.audioFadeInSec) : 3.0;
   const AUDIO_TARGET_VOL =
     Number(cfg.audioVolume) > 0 && Number(cfg.audioVolume) <= 1 ? Number(cfg.audioVolume) : 0.85;
@@ -266,7 +269,7 @@
         ? Math.min(AUDIO_START_SEC, Math.max(0, bgmAudio.duration - 1))
         : AUDIO_START_SEC;
 
-    if (isInitialStart && bgmAudio.readyState >= 1) {
+    if (isInitialStart && bgmAudio.readyState >= 1 && (targetStart > 0 || bgmAudio.currentTime > 0.1)) {
       bgmAudio.currentTime = targetStart;
     }
 

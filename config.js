@@ -30,11 +30,11 @@ window.WEDDING_CONFIG = {
   storyMode: "gsap",
   videoSrc: "assets/story.mp4",
   posterSrc: "assets/web/01a_gerbang.jpg",
-  // Musik latar (mulai di menit 1:21 = 81 detik saat "Buka Cerita" ditekan,
-  // masuk dengan efek ease-in, lalu menyala penuh dan loop kembali ke 0:00)
-  audioSrc: "assets/web/song.m4a",
-  audioStartSec: 81,
-  audioFadeInSec: 3.0,
+  // Musik latar (mulai dari detik 0:00 saat "Buka Cerita" ditekan,
+  // masuk dengan efek fade-in halus, lalu menyala penuh dan loop kembali ke 0:00)
+  audioSrc: "assets/web/song.m4a?v=2",
+  audioStartSec: 0,
+  audioFadeInSec: 1.0,
   audioVolume: 0.85,
   // Media per adegan (indeks 0..4 = Scene 1..5 V2).
   // - `video`: path MP4 (otomatis tanpa suara) atau `null` untuk foto HD + gerakan GSAP.
