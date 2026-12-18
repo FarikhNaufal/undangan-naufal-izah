@@ -1,6 +1,6 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [12.6, 7.5, 8.0, 15.0, 7.0];
+  const DEFAULT_DURATIONS = [13.3, 7.5, 8.0, 15.0, 5.5];
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function syncViewportHeight() {
@@ -139,6 +139,7 @@
   const createdBlobUrls = [];
   const lastProgressVals = new Array(SCENE_COUNT).fill(-1);
   const sceneVideos = new Array(SCENE_COUNT).fill(null);
+  let scene1IntroVideo = null;
   const sceneVideoRates = new Array(SCENE_COUNT).fill(1);
   const sceneVideoDelays = new Array(SCENE_COUNT).fill(0);
   const sceneHasVideo = new Array(SCENE_COUNT).fill(false);
@@ -547,6 +548,28 @@
           scene.prepend(video);
         }
 
+        // Opsi 1A hook: jika Scene 1 memiliki introVideo (clip_01a.mp4), pasang di atas clip_01b.mp4
+        if (idx === 0 && mediaCfg.introVideo && delay > 0) {
+          const introV = document.createElement("video");
+          introV.className = "scene-video scene1-still";
+          introV.muted = true;
+          introV.defaultMuted = true;
+          introV.volume = 0;
+          introV.playsInline = true;
+          introV.preload = "auto";
+          introV.setAttribute("muted", "");
+          introV.setAttribute("playsinline", "");
+          introV.setAttribute("webkit-playsinline", "");
+          introV.dataset.videoSrc = mediaCfg.introVideo;
+          if (img && img.parentNode) {
+            img.classList.add("is-hidden");
+            img.parentNode.insertBefore(introV, img.nextSibling);
+          } else {
+            scene.prepend(introV);
+          }
+          scene1IntroVideo = introV;
+        }
+
         sceneVideos[idx] = video;
         sceneVideoRates[idx] = rate;
         sceneHasVideo[idx] = true;
@@ -568,6 +591,11 @@
   }
 
   function pauseAllSceneVideos() {
+    if (scene1IntroVideo) {
+      scene1IntroVideo.muted = true;
+      scene1IntroVideo.volume = 0;
+      if (!scene1IntroVideo.paused) scene1IntroVideo.pause();
+    }
     sceneVideos.forEach((v) => {
       if (!v) return;
       v.muted = true;
@@ -582,6 +610,40 @@
     if (forcePlay) {
       lastVideoSyncTs = typeof performance !== "undefined" ? performance.now() : Date.now();
       lastSyncedSceneIdx = -1;
+    }
+    if (scene1IntroVideo) {
+      scene1IntroVideo.muted = true;
+      scene1IntroVideo.volume = 0;
+      const introEnd = SCENE_STARTS[0] + (sceneVideoDelays[0] || 0);
+      if (timelineTime >= SCENE_STARTS[0] && timelineTime < introEnd + 0.45) {
+        ensureSceneMediaAttached(0);
+        const hasIntroDur = scene1IntroVideo.duration && Number.isFinite(scene1IntroVideo.duration) && scene1IntroVideo.duration > 0;
+        const maxIntroT = hasIntroDur ? Math.max(0, scene1IntroVideo.duration - 0.04) : (sceneVideoDelays[0] || 4.5) + 0.45;
+        const localT = Math.min(maxIntroT, Math.max(0, timelineTime - SCENE_STARTS[0]));
+        const reachedIntroEnd =
+          (!forcePlay && !scene1IntroVideo.seeking && (scene1IntroVideo.ended || (hasIntroDur && scene1IntroVideo.currentTime >= maxIntroT))) ||
+          (hasIntroDur && timelineTime - SCENE_STARTS[0] >= maxIntroT);
+        if (isPaused || isHoldingPause) {
+          if (!scene1IntroVideo.paused) scene1IntroVideo.pause();
+          if (scene1IntroVideo.readyState >= 1 && Math.abs(scene1IntroVideo.currentTime - localT) > 0.15) {
+            scene1IntroVideo.currentTime = localT;
+          }
+        } else if (reachedIntroEnd) {
+          if (!scene1IntroVideo.paused) scene1IntroVideo.pause();
+        } else {
+          if (scene1IntroVideo.readyState >= 1 && forcePlay && Math.abs(scene1IntroVideo.currentTime - localT) > 0.12) {
+            scene1IntroVideo.currentTime = localT;
+          }
+          if (scene1IntroVideo.paused) {
+            scene1IntroVideo.play().catch(() => {});
+          }
+        }
+      } else {
+        if (!scene1IntroVideo.paused) scene1IntroVideo.pause();
+        if (timelineTime >= introEnd + 0.6 && scene1IntroVideo.readyState >= 1 && scene1IntroVideo.currentTime > 0.05) {
+          scene1IntroVideo.currentTime = 0;
+        }
+      }
     }
     sceneVideos.forEach((v, i) => {
       if (!v) return;
@@ -648,6 +710,13 @@
   }
 
   async function fallbackSceneToImage(idx) {
+    if (idx === 0 && scene1IntroVideo) {
+      if (scene1IntroVideo.parentNode) {
+        scene1IntroVideo.pause();
+        scene1IntroVideo.parentNode.removeChild(scene1IntroVideo);
+      }
+      scene1IntroVideo = null;
+    }
     const video = sceneVideos[idx];
     if (video && video.parentNode) {
       video.pause();
@@ -779,24 +848,38 @@
       }
 
       if (origIdx === 0) {
-        // Scene 1 (Hybrid): 0-3.8s zoom-out dari SMPN 2 LAMONGAN -> 3.8-12.6s clip_01b.mp4 solo Naufal & Izah
-        const stillEl = scene.querySelector(".scene1-still");
+        // Scene 1 (Hybrid): introVideo (Opsi 1A) atau gentle non-cropping pull-back -> clip_01b.mp4
+        const stillEl = scene1IntroVideo || scene.querySelector(".scene1-still");
         const introOverlay = scene.querySelector(".scene1-intro");
         const groomName = scene.querySelector(".scene1-name--groom");
         const brideName = scene.querySelector(".scene1-name--bride");
-        const vDelay = sceneHasVideo[index] ? (sceneVideoDelays[index] || 3.8) : 0;
+        const vDelay = sceneHasVideo[index] ? (sceneVideoDelays[index] || 2.6) : 0;
 
         if (stillEl) {
-          const zoomStartPose = { opacity: 1, scale: 2.05, xPercent: 2, yPercent: 24, rotation: 0.01, force3D: true };
-          const wideGatePose = { scale: 1, xPercent: 0, yPercent: 0, rotation: 0, force3D: true };
-
-          if (!prefersReducedMotion && vDelay > 0) {
+          if (scene1IntroVideo) {
+            gsap.set(stillEl, { opacity: 1, scale: 1, xPercent: 0, yPercent: 0, force3D: true });
+            masterTl.set(stillEl, { opacity: 1, scale: 1, xPercent: 0, yPercent: 0, force3D: true }, start);
+            if (vDelay > 0) {
+              masterTl.to(
+                stillEl,
+                { opacity: 0, duration: 0.5, ease: "power1.inOut" },
+                start + Math.max(0.2, vDelay - 0.1)
+              );
+            }
+          } else if (!prefersReducedMotion && vDelay > 0) {
+            const zoomStartPose = { opacity: 1, scale: 1.48, xPercent: 1, yPercent: 14, rotation: 0.01, force3D: true };
+            const wideGatePose = { scale: 1, xPercent: 0, yPercent: 0, rotation: 0, force3D: true };
             gsap.set(stillEl, zoomStartPose);
             masterTl.set(stillEl, zoomStartPose, start);
             masterTl.to(
               stillEl,
-              { ...wideGatePose, duration: Math.max(2.0, vDelay - 0.35), ease: "power2.inOut" },
-              start + 0.25
+              { ...wideGatePose, duration: Math.max(1.8, vDelay - 0.15), ease: "sine.inOut" },
+              start
+            );
+            masterTl.to(
+              stillEl,
+              { opacity: 0, duration: 0.45, ease: "power1.inOut" },
+              start + Math.max(0.2, vDelay - 0.15)
             );
           } else {
             gsap.set(stillEl, { opacity: 1, scale: 1, xPercent: 0, yPercent: 0, force3D: true });
@@ -804,29 +887,30 @@
             if (!prefersReducedMotion) {
               masterTl.fromTo(stillEl, motion.from, { ...motion.to, duration: motionDuration, ease: "none" }, start);
             }
-          }
-          if (sceneHasVideo[index] && vDelay > 0) {
-            masterTl.to(
-              stillEl,
-              { opacity: 0, duration: 0.16, ease: "none" },
-              start + vDelay
-            );
+            if (sceneHasVideo[index] && vDelay > 0) {
+              masterTl.to(
+                stillEl,
+                { opacity: 0, duration: 0.22, ease: "none" },
+                start + vDelay
+              );
+            }
           }
         }
 
         if (!sceneHideOverlay[index]) {
           if (introOverlay) {
+            const introEnd = Math.max(1.5, vDelay - 0.55);
             masterTl.set(introOverlay, { opacity: 0, y: 10, force3D: true }, start);
             masterTl.fromTo(
               introOverlay,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.85, ease: "power2.out", force3D: true },
-              start + 0.2
+              { opacity: 1, y: 0, duration: 0.7, ease: "power2.out", force3D: true },
+              start + 0.15
             );
             masterTl.to(
               introOverlay,
-              { opacity: 0, y: -6, duration: 0.45, ease: "power1.in", force3D: true },
-              start + 3.05
+              { opacity: 0, y: -6, duration: 0.4, ease: "power1.in", force3D: true },
+              start + introEnd
             );
           }
           if (groomName && sceneHasVideo[index]) {
@@ -835,12 +919,12 @@
               groomName,
               { opacity: 0, y: 10, force3D: true },
               { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 5.35
+              start + vDelay + 1.55
             );
             masterTl.to(
               groomName,
               { opacity: 0, y: -6, duration: 0.4, ease: "power1.in", force3D: true },
-              start + 8.15
+              start + vDelay + 4.35
             );
           }
           if (brideName && sceneHasVideo[index]) {
@@ -849,12 +933,12 @@
               brideName,
               { opacity: 0, y: 10, force3D: true },
               { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 9.05
+              start + vDelay + 5.25
             );
             masterTl.to(
               brideName,
               { opacity: 0, y: -6, duration: 0.45, ease: "power1.in", force3D: true },
-              start + 12.0
+              start + vDelay + 8.2
             );
           }
         }
@@ -883,7 +967,7 @@
           );
         }
       } else if (origIdx === 3) {
-        // Scene 4: Pengantin Taman 2027 (100% hardware video layer -> smooth solo zoom Naufal & Izah)
+        // Scene 4: Pengantin Taman 2027 (2K 1530x2720 statis hidup -> breathing push-in + smooth refocus 1.24x)
         const k = duration / 15;
         const mediaTarget = sceneVideos[index] || img;
         const storyOverlay = scene.querySelector(".clip4-story");
@@ -891,27 +975,34 @@
         const brideCard = scene.querySelector(".clip4-portrait--bride");
 
         if (mediaTarget) {
-          const widePose = { scale: 1, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
-          const groomPose = { scale: 2.1, xPercent: 37.8, yPercent: 22.0, rotation: 0.01, force3D: true };
-          const bridePose = { scale: 2.1, xPercent: -37.8, yPercent: 13.6, rotation: 0.01, force3D: true };
+          const wideStartPose = { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
+          const wideAlivePose = { scale: 1.04, xPercent: 0, yPercent: -0.6, rotation: 0.01, force3D: true };
+          const groomPose = { scale: 1.24, xPercent: 8.5, yPercent: 4.5, rotation: 0.01, force3D: true };
+          const bridePose = { scale: 1.24, xPercent: -8.5, yPercent: 2.5, rotation: 0.01, force3D: true };
+          const wideEndPose = { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
 
-          gsap.set(mediaTarget, widePose);
-          masterTl.set(mediaTarget, widePose, fadeStart);
+          gsap.set(mediaTarget, wideStartPose);
+          masterTl.set(mediaTarget, wideStartPose, fadeStart);
           if (!prefersReducedMotion) {
             masterTl.to(
               mediaTarget,
-              { ...groomPose, duration: 1.45 * k, ease: "power2.inOut" },
-              start + 3.3 * k
+              { ...wideAlivePose, duration: Math.max(0.5, (start + 3.2 * k) - fadeStart), ease: "none" },
+              fadeStart
             );
             masterTl.to(
               mediaTarget,
-              { ...bridePose, duration: 1.55 * k, ease: "power2.inOut" },
-              start + 8.1 * k
+              { ...groomPose, duration: 1.6 * k, ease: "sine.inOut" },
+              start + 3.2 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...widePose, duration: 1.4 * k, ease: "power2.inOut" },
-              start + 13.25 * k
+              { ...bridePose, duration: 1.7 * k, ease: "sine.inOut" },
+              start + 8.0 * k
+            );
+            masterTl.to(
+              mediaTarget,
+              { ...wideEndPose, duration: 1.5 * k, ease: "sine.inOut" },
+              start + 13.2 * k
             );
           }
         }
@@ -1071,6 +1162,10 @@
   }
 
   function ensureSceneMediaAttached(idx) {
+    if (idx === 0 && scene1IntroVideo && !scene1IntroVideo.getAttribute("src") && scene1IntroVideo.dataset.videoSrc) {
+      scene1IntroVideo.src = scene1IntroVideo.dataset.videoSrc;
+      scene1IntroVideo.load();
+    }
     const v = sceneVideos[idx];
     if (v && !v.getAttribute("src") && v.dataset.videoSrc) {
       v.src = v.dataset.videoSrc;
@@ -1093,6 +1188,12 @@
     }
     if (!masterTl) return;
     ensureSceneMediaAttached(safeIdx);
+    if (scene1IntroVideo) {
+      if (safeIdx !== 0 && !scene1IntroVideo.paused) scene1IntroVideo.pause();
+      if (scene1IntroVideo.readyState >= 1 && scene1IntroVideo.currentTime > 0.05) {
+        scene1IntroVideo.currentTime = 0;
+      }
+    }
     sceneVideos.forEach((v, i) => {
       if (!v || i === safeIdx) return;
       if (!v.paused) v.pause();
@@ -1268,9 +1369,11 @@
     const specs = [
       '400 18px "Lora"',
       '500 18px "Lora"',
+      '600 18px "Lora"',
       'italic 400 18px "Lora"',
       'italic 500 18px "Lora"',
       '500 24px "Caveat"',
+      '600 28px "Caveat"',
       '500 16px "DM Sans"',
     ];
     return Promise.race([
@@ -1566,9 +1669,14 @@
       ...(endingBg ? [endingBg] : []),
     ].filter((el) => el.dataset.src || el.getAttribute("src"));
 
-    const activeVideos = sceneVideos
-      .map((videoEl, idx) => ({ idx, videoEl, url: videoEl ? videoEl.dataset.videoSrc : "" }))
-      .filter((item) => item.videoEl && item.url);
+    const activeVideos = [
+      ...(scene1IntroVideo && scene1IntroVideo.dataset.videoSrc
+        ? [{ idx: 0, videoEl: scene1IntroVideo, url: scene1IntroVideo.dataset.videoSrc }]
+        : []),
+      ...sceneVideos
+        .map((videoEl, idx) => ({ idx, videoEl, url: videoEl ? videoEl.dataset.videoSrc : "" }))
+        .filter((item) => item.videoEl && item.url),
+    ];
 
     // Fase A Kritis: Scene 1 (Hybrid) + Scene 2 (Ruang Kelas) + Audio + Font (~4.0 MB)
     const CRITICAL_SCENE_COUNT = Math.min(2, SCENE_COUNT);
@@ -1585,6 +1693,12 @@
       const isCrit = idx < CRITICAL_SCENE_COUNT;
       const img = scene.querySelector(".scene-img:not(.is-hidden)");
       const iUrl = img ? img.dataset.src || img.getAttribute("src") || "" : "";
+
+      if (idx === 0 && scene1IntroVideo && scene1IntroVideo.dataset.videoSrc) {
+        const ivUrl = scene1IntroVideo.dataset.videoSrc;
+        criticalUrlList.push(ivUrl);
+        criticalVideos.push({ idx, videoEl: scene1IntroVideo, url: ivUrl });
+      }
 
       if (vUrl) {
         if (isCrit) {
@@ -1991,7 +2105,7 @@
       detailsSheet.classList.add("is-hidden");
       storyStage.classList.remove("is-hidden");
       storyStage.removeAttribute("aria-hidden");
-      const previewOffsets = [0.4, 2.5, 2.5, 6.0, 0.8];
+      const previewOffsets = [0.3, 2.5, 2.5, 6.0, 0.8];
       const offset = previewOffsets[resolvedOrigIdx] || 2.0;
       const targetTime = Math.min(TOTAL_DURATION - 0.1, SCENE_STARTS[activeIdx] + offset);
       setPlayButtonState(true);
@@ -2004,7 +2118,9 @@
       readyPromise.then(() => {
         ensureSceneMediaAttached(activeIdx);
         pauseAllSceneVideos();
-        if (sceneVideos[activeIdx]) {
+        if (activeIdx === 0 && scene1IntroVideo && offset < (sceneVideoDelays[0] || 0)) {
+          seekVideoFrameForHash(scene1IntroVideo, offset);
+        } else if (sceneVideos[activeIdx]) {
           const vDelay = sceneVideoDelays[activeIdx] || 0;
           if (offset >= vDelay) {
             seekVideoFrameForHash(sceneVideos[activeIdx], offset - vDelay);
@@ -2023,6 +2139,12 @@
     startBackgroundAudio(true);
 
     // iOS Safari gesture-unlock video pertama saat tombol ditekan (jeda lagi jika memakai videoDelay Hybrid)
+    if (cfg.storyMode !== "video" && scene1IntroVideo) {
+      scene1IntroVideo.muted = true;
+      scene1IntroVideo.volume = 0;
+      if (scene1IntroVideo.readyState >= 1) scene1IntroVideo.currentTime = 0;
+      scene1IntroVideo.play().catch(() => {});
+    }
     if (cfg.storyMode !== "video" && sceneVideos[0]) {
       const v0 = sceneVideos[0];
       v0.muted = true;
