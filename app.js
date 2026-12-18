@@ -1,0 +1,1879 @@
+(() => {
+  const cfg = window.WEDDING_CONFIG;
+  const DEFAULT_DURATIONS = [7, 8, 8, 8, 8, 8, 16];
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // DOM References
+  const coverGate = document.getElementById("coverGate");
+  const guestNameEl = document.getElementById("guestName");
+  const coverLoader = document.getElementById("coverLoader");
+  const loaderFill = document.getElementById("loaderFill");
+  const loaderPercent = document.getElementById("loaderPercent");
+  const openStoryBtn = document.getElementById("openStoryBtn");
+
+  const storyStage = document.getElementById("storyStage");
+  const gsapStage = document.getElementById("gsapStage");
+  const storyVideo = document.getElementById("storyVideo");
+  const particleCanvas = document.getElementById("particleCanvas");
+  const bgmAudio = document.getElementById("bgmAudio");
+
+  const storyProgress = document.querySelector(".story-progress");
+  const stageControls = document.querySelector(".stage-controls");
+
+  const allScenes = Array.from(document.querySelectorAll(".scene"));
+  const allProgressSegs = Array.from(document.querySelectorAll(".progress-seg"));
+
+  const activeEntries = [];
+  allScenes.forEach((sceneEl, origIdx) => {
+    const mediaCfg = (cfg.sceneMedia && cfg.sceneMedia[origIdx]) || {};
+    const segEl = allProgressSegs[origIdx] || null;
+    if (mediaCfg.enabled === false) {
+      sceneEl.classList.add("is-hidden");
+      if (segEl) segEl.classList.add("is-hidden");
+      return;
+    }
+    const duration =
+      Number(mediaCfg.duration) > 0
+        ? Number(mediaCfg.duration)
+        : DEFAULT_DURATIONS[origIdx] || 8;
+    activeEntries.push({
+      origIdx,
+      sceneEl,
+      segEl,
+      fillEl: segEl ? segEl.querySelector(".progress-fill") : null,
+      mediaCfg,
+      duration,
+    });
+  });
+
+  const scenes = activeEntries.map((e) => e.sceneEl);
+  const progressSegs = activeEntries.map((e) => e.segEl).filter(Boolean);
+  const progressFills = activeEntries.map((e) => e.fillEl).filter(Boolean);
+  const SCENE_DURATIONS = activeEntries.map((e) => e.duration);
+  const SCENE_STARTS = SCENE_DURATIONS.reduce((acc, dur, idx) => {
+    acc.push(idx === 0 ? 0 : acc[idx - 1] + SCENE_DURATIONS[idx - 1]);
+    return acc;
+  }, []);
+  const TOTAL_DURATION = SCENE_DURATIONS.reduce((sum, d) => sum + d, 0);
+  const SCENE_COUNT = SCENE_DURATIONS.length;
+  const CROSSFADE_DUR = 0.65;
+  const DEFAULT_SCENE_FADE_STARTS = SCENE_STARTS.map((s, idx) =>
+    idx > 0 ? Math.max(0, s - CROSSFADE_DUR) : 0
+  );
+  const sceneVideoOrigin = [...DEFAULT_SCENE_FADE_STARTS];
+
+  function resetSceneVideoOrigins(directIdx = -1) {
+    for (let i = 0; i < SCENE_COUNT; i += 1) {
+      sceneVideoOrigin[i] = i === directIdx ? SCENE_STARTS[i] : DEFAULT_SCENE_FADE_STARTS[i];
+    }
+  }
+
+  const tapPrevBtn = document.getElementById("tapPrevBtn");
+  const tapNextBtn = document.getElementById("tapNextBtn");
+
+  const togglePlayBtn = document.getElementById("togglePlayBtn");
+  const iconPause = togglePlayBtn.querySelector(".icon-pause");
+  const iconPlay = togglePlayBtn.querySelector(".icon-play");
+  const audioBtn = document.getElementById("audioBtn");
+  const endingAudioBtn = document.getElementById("endingAudioBtn");
+  const audioButtons = [audioBtn, endingAudioBtn].filter(Boolean);
+  const openDetailsBtn = document.getElementById("openDetailsBtn");
+
+  const detailsSheet = document.getElementById("detailsSheet");
+  const endingContent = detailsSheet.querySelector(".slot-ending-sky");
+  const endingActions = detailsSheet.querySelector(".ending-actions");
+  const backToStoryBtn = document.getElementById("backToStoryBtn");
+  const mapsLink = document.getElementById("mapsLink");
+
+  const AUDIO_START_SEC = Number(cfg.audioStartSec) >= 0 ? Number(cfg.audioStartSec) : 80;
+  const AUDIO_FADE_IN_SEC = Number(cfg.audioFadeInSec) > 0 ? Number(cfg.audioFadeInSec) : 3.0;
+  const AUDIO_TARGET_VOL =
+    Number(cfg.audioVolume) > 0 && Number(cfg.audioVolume) <= 1 ? Number(cfg.audioVolume) : 0.85;
+
+  function getNetworkProfile() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!conn) return "fast";
+    if (conn.saveData) return "very-slow";
+    const eff = conn.effectiveType || "";
+    const dl = typeof conn.downlink === "number" && conn.downlink > 0 ? conn.downlink : null;
+
+    // Hanya nonaktifkan video jika benar-benar 2G / Hemat Data / < 0.4 Mbps
+    if (eff === "slow-2g" || eff === "2g" || (dl !== null && dl < 0.4)) {
+      return "very-slow";
+    }
+    // 3G atau 0.4 - 1.2 Mbps: tetap putar video animasi, cukup stream audio agar bandwidth fokus ke video
+    if (eff === "3g" || (dl !== null && dl < 1.2)) {
+      return "moderate";
+    }
+    return "fast";
+  }
+
+  const networkProfile = getNetworkProfile();
+  const slowNetworkMode = networkProfile === "very-slow";
+
+  let masterTl = null;
+  let detailsTransitionTl = null;
+  let particlesActive = false;
+  let particleRaf = null;
+  let isPaused = false;
+  let isHoldingPause = false;
+  let audioPlaying = false;
+  let audioStartedOnce = false;
+  let audioStarting = false;
+  let userMutedAudio = false;
+  let wasPausedByHidden = false;
+  let audioCtx = null;
+  let audioGainNode = null;
+  let audioVolTween = null;
+  let audioFadeTimeout = null;
+  let assetsReady = false;
+  let readyPromise = Promise.resolve();
+  const createdBlobUrls = [];
+  const lastProgressVals = new Array(SCENE_COUNT).fill(-1);
+  const sceneVideos = new Array(SCENE_COUNT).fill(null);
+  const sceneHasVideo = new Array(SCENE_COUNT).fill(false);
+  const sceneHideOverlay = new Array(SCENE_COUNT).fill(false);
+
+  /* -------------------------------------------------------
+     1. Helper Ikon Play/Pause & Audio Ease-In Engine
+     ------------------------------------------------------- */
+  function setPlayButtonState(paused) {
+    isPaused = paused;
+    iconPause.classList.toggle("is-hidden", paused);
+    iconPlay.classList.toggle("is-hidden", !paused);
+    togglePlayBtn.setAttribute("aria-label", paused ? "Lanjutkan cerita" : "Jeda cerita");
+    togglePlayBtn.setAttribute("title", paused ? "Lanjut" : "Jeda");
+  }
+
+  function setAudioButtonState(playing) {
+    audioPlaying = playing;
+    audioButtons.forEach((btn) => {
+      const onIcon = btn.querySelector(".icon-sound-on");
+      const offIcon = btn.querySelector(".icon-sound-off");
+      if (onIcon) onIcon.classList.toggle("is-hidden", !playing);
+      if (offIcon) offIcon.classList.toggle("is-hidden", playing);
+      btn.setAttribute("aria-label", playing ? "Matikan musik latar" : "Nyalakan musik latar");
+      btn.setAttribute("title", playing ? "Musik: On" : "Musik: Off");
+    });
+  }
+
+  function ensureAudioGraph() {
+    if (audioGainNode) return;
+    const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+    if (!isHttp) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+
+    try {
+      audioCtx = new Ctx();
+      const source = audioCtx.createMediaElementSource(bgmAudio);
+      audioGainNode = audioCtx.createGain();
+      audioGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      source.connect(audioGainNode);
+      audioGainNode.connect(audioCtx.destination);
+    } catch (_) {
+      audioCtx = null;
+      audioGainNode = null;
+    }
+  }
+
+  function setAudioGainImmediate(val) {
+    if (audioCtx && audioGainNode) {
+      const now = audioCtx.currentTime;
+      audioGainNode.gain.cancelScheduledValues(now);
+      audioGainNode.gain.setValueAtTime(val, now);
+    } else {
+      bgmAudio.volume = val;
+    }
+  }
+
+  function rampAudioVolume(fromVal, toVal, durationSec, onDone) {
+    if (audioFadeTimeout) {
+      window.clearTimeout(audioFadeTimeout);
+      audioFadeTimeout = null;
+    }
+    if (audioVolTween) {
+      audioVolTween.kill();
+      audioVolTween = null;
+    }
+
+    if (audioCtx && audioGainNode) {
+      audioCtx.resume().catch(() => {});
+      const steps = 64;
+      const curve = new Float32Array(steps);
+      const rampingUp = toVal >= fromVal;
+      for (let i = 0; i < steps; i += 1) {
+        const t = i / (steps - 1);
+        const eased = rampingUp ? t * t : 1 - (1 - t) * (1 - t);
+        curve[i] = fromVal + (toVal - fromVal) * eased;
+      }
+      const now = audioCtx.currentTime;
+      const dur = Math.max(0.05, durationSec);
+      audioGainNode.gain.cancelScheduledValues(now);
+      audioGainNode.gain.setValueAtTime(fromVal, now);
+      audioGainNode.gain.setValueCurveAtTime(curve, now, dur);
+      if (typeof onDone === "function") {
+        audioFadeTimeout = window.setTimeout(() => {
+          audioFadeTimeout = null;
+          onDone();
+        }, dur * 1000 + 30);
+      }
+      return;
+    }
+
+    bgmAudio.volume = fromVal;
+    if (typeof window.gsap !== "undefined") {
+      audioVolTween = window.gsap.to(bgmAudio, {
+        volume: toVal,
+        duration: Math.max(0.05, durationSec),
+        ease: toVal >= fromVal ? "power2.in" : "power2.out",
+        onComplete: () => {
+          audioVolTween = null;
+          if (typeof onDone === "function") onDone();
+        },
+      });
+    } else {
+      bgmAudio.volume = toVal;
+      if (typeof onDone === "function") onDone();
+    }
+  }
+
+  function startBackgroundAudio(fromInitialOffset = true) {
+    if (!cfg.audioSrc || audioStarting) return;
+    if (!bgmAudio.getAttribute("src")) {
+      bgmAudio.src = cfg.audioSrc;
+      bgmAudio.load();
+    }
+    bgmAudio.loop = true;
+    ensureAudioGraph();
+    setAudioGainImmediate(0);
+
+    const isInitialStart = fromInitialOffset && !audioStartedOnce;
+    const targetStart =
+      bgmAudio.duration && Number.isFinite(bgmAudio.duration)
+        ? Math.min(AUDIO_START_SEC, Math.max(0, bgmAudio.duration - 1))
+        : AUDIO_START_SEC;
+
+    if (isInitialStart && bgmAudio.readyState >= 1) {
+      bgmAudio.currentTime = targetStart;
+    }
+
+    audioStarting = true;
+    const playPromise = bgmAudio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => {
+          audioStarting = false;
+          if (isInitialStart) {
+            if (bgmAudio.readyState >= 1 && Math.abs(bgmAudio.currentTime - targetStart) > 1.5) {
+              bgmAudio.currentTime = targetStart;
+            }
+            audioStartedOnce = true;
+            rampAudioVolume(0, AUDIO_TARGET_VOL, AUDIO_FADE_IN_SEC);
+          } else {
+            rampAudioVolume(0, AUDIO_TARGET_VOL, 0.6);
+          }
+          setAudioButtonState(true);
+        })
+        .catch(() => {
+          audioStarting = false;
+          setAudioButtonState(false);
+        });
+    } else {
+      audioStarting = false;
+    }
+  }
+
+  function toggleBackgroundAudio() {
+    if (!bgmAudio.src) return;
+    if (audioPlaying) {
+      userMutedAudio = true;
+      setAudioButtonState(false);
+      rampAudioVolume(AUDIO_TARGET_VOL, 0, 0.35, () => {
+        bgmAudio.pause();
+      });
+    } else {
+      userMutedAudio = false;
+      startBackgroundAudio(!audioStartedOnce);
+    }
+  }
+
+  /* -------------------------------------------------------
+     2. Bind data konfigurasi & nama tamu (?to=Nama+Tamu)
+     ------------------------------------------------------- */
+  function hydrateConfig() {
+    const map = {
+      dateLabel: cfg.event.dateLabel,
+      timeLabel: cfg.event.timeLabel,
+      locationLabel: cfg.event.locationLabel,
+      groomFull: cfg.groom.fullName,
+      groomRelation: cfg.groom.relation,
+      groomFather: cfg.groom.father,
+      groomMother: cfg.groom.mother,
+      brideFull: cfg.bride.fullName,
+      brideRelation: cfg.bride.relation,
+      brideFather: cfg.bride.father,
+      brideMother: cfg.bride.mother,
+    };
+
+    document.querySelectorAll("[data-bind]").forEach((el) => {
+      const key = el.getAttribute("data-bind");
+      if (map[key]) {
+        el.textContent = map[key];
+      }
+    });
+
+    mapsLink.href = cfg.event.mapsUrl;
+
+    const params = new URLSearchParams(window.location.search);
+    const to = (params.get("to") || "").trim();
+    if (to) {
+      guestNameEl.textContent = to.slice(0, 60);
+    }
+
+    if (cfg.audioSrc) {
+      bgmAudio.loop = true;
+      audioButtons.forEach((btn) => btn.classList.remove("is-hidden"));
+      setAudioButtonState(false);
+    }
+  }
+
+  /* -------------------------------------------------------
+     3. Partikel halus daun gugur & debu cahaya senja
+     ------------------------------------------------------- */
+  function initParticles() {
+    if (prefersReducedMotion || !particleCanvas) return;
+    const ctx = particleCanvas.getContext("2d");
+    const items = [];
+    const count = 24;
+
+    function resize() {
+      particleCanvas.width = particleCanvas.clientWidth || 390;
+      particleCanvas.height = particleCanvas.clientHeight || 844;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    for (let i = 0; i < count; i += 1) {
+      const isLeaf = i < 9;
+      items.push({
+        isLeaf,
+        x: Math.random() * particleCanvas.width,
+        y: Math.random() * particleCanvas.height,
+        size: isLeaf ? 4 + Math.random() * 4 : 1.2 + Math.random() * 2,
+        vx: isLeaf ? 0.25 + Math.random() * 0.45 : (Math.random() - 0.5) * 0.2,
+        vy: isLeaf ? 0.45 + Math.random() * 0.55 : -0.15 - Math.random() * 0.25,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.03,
+        alpha: isLeaf ? 0.45 + Math.random() * 0.35 : 0.35 + Math.random() * 0.45,
+      });
+    }
+
+    let lastTick = 0;
+
+    function tick(now) {
+      if (!particlesActive || document.hidden) {
+        particleRaf = null;
+        return;
+      }
+      if (isPaused || isHoldingPause) {
+        particleRaf = window.requestAnimationFrame(tick);
+        return;
+      }
+      if (typeof now === "number" && now - lastTick < 32) {
+        particleRaf = window.requestAnimationFrame(tick);
+        return;
+      }
+      lastTick = now || performance.now();
+      const w = particleCanvas.width;
+      const h = particleCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      for (const p of items) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.angle += p.spin;
+
+        if (p.isLeaf && p.y > h + 16) {
+          p.y = -12;
+          p.x = Math.random() * w;
+        } else if (!p.isLeaf && p.y < -10) {
+          p.y = h + 10;
+          p.x = Math.random() * w;
+        }
+        if (p.x > w + 16) p.x = -12;
+        if (p.x < -16) p.x = w + 12;
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.translate(p.x, p.y);
+        if (p.isLeaf) {
+          ctx.rotate(p.angle);
+          ctx.fillStyle = "#E59838";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.52, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#FFF5D6";
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      particleRaf = window.requestAnimationFrame(tick);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && particlesActive && !particleRaf) {
+        tick();
+      }
+    });
+
+    particleCanvas._start = () => {
+      particlesActive = true;
+      if (!particleRaf) tick();
+    };
+    particleCanvas._stop = () => {
+      particlesActive = false;
+      if (particleRaf) {
+        window.cancelAnimationFrame(particleRaf);
+        particleRaf = null;
+      }
+    };
+  }
+
+  function startParticles() {
+    if (particleCanvas && particleCanvas._start) particleCanvas._start();
+  }
+
+  function stopParticles() {
+    if (particleCanvas && particleCanvas._stop) particleCanvas._stop();
+  }
+
+  /* -------------------------------------------------------
+     4. Progress bar helper (7 segmen sesuai durasi tiap adegan)
+     ------------------------------------------------------- */
+  function updateProgressBars(currentTime) {
+    progressFills.forEach((fill, idx) => {
+      const start = SCENE_STARTS[idx];
+      const dur = SCENE_DURATIONS[idx];
+      const local = Math.max(0, Math.min(1, (currentTime - start) / dur));
+      const rounded = Math.round(local * 1000) / 1000;
+      if (lastProgressVals[idx] !== rounded) {
+        lastProgressVals[idx] = rounded;
+        fill.style.transform = `scaleX(${rounded})`;
+      }
+    });
+  }
+
+  function getCurrentSceneIndex() {
+    let t = 0;
+    if (cfg.storyMode === "video" && storyVideo.duration) {
+      t = (storyVideo.currentTime / storyVideo.duration) * TOTAL_DURATION;
+    } else if (masterTl) {
+      t = masterTl.time();
+    }
+    for (let i = SCENE_COUNT - 1; i >= 0; i -= 1) {
+      if (t >= SCENE_STARTS[i] - 0.05) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  /* -------------------------------------------------------
+     5. Hybrid Scene Setup & Video Sinkronisasi Timeline
+     ------------------------------------------------------- */
+  function setupHybridScenes() {
+    if (cfg.storyMode === "video") return;
+
+    scenes.forEach((scene, idx) => {
+      const mediaCfg = activeEntries[idx].mediaCfg;
+      const img = scene.querySelector(".scene-img");
+      sceneHideOverlay[idx] = Boolean(mediaCfg.hideOverlay);
+
+      if (mediaCfg.video && !slowNetworkMode) {
+        const video = document.createElement("video");
+        video.className = "scene-video";
+        video.muted = true;
+        video.defaultMuted = true;
+        video.volume = 0;
+        video.playsInline = true;
+        video.preload = "auto";
+        video.setAttribute("muted", "");
+        video.setAttribute("playsinline", "");
+        video.setAttribute("webkit-playsinline", "");
+        video.dataset.videoSrc = mediaCfg.video;
+        if (idx === 0) {
+          video.poster = cfg.posterSrc || "assets/web/01_pembuka_senja.jpg";
+        }
+
+        if (img && img.parentNode) {
+          img.parentNode.insertBefore(video, img.nextSibling);
+          img.classList.add("is-hidden");
+        } else {
+          scene.prepend(video);
+        }
+
+        sceneVideos[idx] = video;
+        sceneHasVideo[idx] = true;
+
+        if (sceneHideOverlay[idx]) {
+          scene
+            .querySelectorAll(".envelope-slot, .scene-overlay, .wash-center, .wash-top, .wash-lower-sky, .wash-sky")
+            .forEach((el) => el.classList.add("is-hidden"));
+        }
+      } else {
+        sceneHideOverlay[idx] = false;
+        if (img) {
+          img.classList.remove("is-hidden");
+        }
+      }
+    });
+  }
+
+  function pauseAllSceneVideos() {
+    sceneVideos.forEach((v) => {
+      if (!v) return;
+      v.muted = true;
+      v.volume = 0;
+      if (!v.paused) {
+        v.pause();
+      }
+    });
+  }
+
+  function syncSceneVideos(timelineTime, forcePlay = false) {
+    sceneVideos.forEach((v, i) => {
+      if (!v) return;
+      if (!v.muted) v.muted = true;
+      if (v.volume !== 0) v.volume = 0;
+
+      const fadeStart = DEFAULT_SCENE_FADE_STARTS[i];
+      const sceneEnd = i < SCENE_COUNT - 1 ? SCENE_STARTS[i + 1] : TOTAL_DURATION;
+      const isVisible = timelineTime >= fadeStart && timelineTime < sceneEnd;
+
+      if (isVisible) {
+        const origin = sceneVideoOrigin[i];
+        const localTime = Math.max(0, timelineTime - origin);
+        const hasDur = v.duration && Number.isFinite(v.duration) && v.duration > 0;
+        const maxTime = hasDur ? Math.max(0, v.duration - 0.04) : SCENE_DURATIONS[i];
+        const clamped = Math.min(localTime, maxTime);
+        const reachedEnd =
+          (!forcePlay && !v.seeking && (v.ended || (hasDur && v.currentTime >= maxTime))) ||
+          (hasDur && localTime >= maxTime - 0.04);
+
+        if (isPaused || isHoldingPause) {
+          if (!v.paused) v.pause();
+          if (v.readyState >= 1 && Math.abs(v.currentTime - clamped) > 0.15) {
+            v.currentTime = clamped;
+          }
+        } else if (reachedEnd) {
+          // Tahan rapi di frame terakhir sampai transisi klip berikutnya selesai (jangan play() ulang ke frame 0)
+          if (!v.paused) v.pause();
+        } else {
+          const needSeek =
+            v.readyState >= 1 &&
+            (forcePlay
+              ? Math.abs(v.currentTime - clamped) > 0.12
+              : v.ended || Math.abs(v.currentTime - clamped) > 3.0);
+          if (needSeek) {
+            v.currentTime = clamped;
+          }
+          if (v.paused) {
+            v.play().catch(() => {});
+          }
+        }
+      } else {
+        if (!v.paused) {
+          v.pause();
+        }
+        const safelyOutside = timelineTime >= sceneEnd + 0.05 || timelineTime < fadeStart - 0.05;
+        if ((forcePlay || safelyOutside) && v.readyState >= 1 && v.currentTime > 0.05) {
+          v.currentTime = 0;
+        }
+      }
+    });
+  }
+
+  async function fallbackSceneToImage(idx) {
+    const video = sceneVideos[idx];
+    if (video && video.parentNode) {
+      video.pause();
+      video.parentNode.removeChild(video);
+    }
+    sceneVideos[idx] = null;
+    sceneHasVideo[idx] = false;
+    sceneHideOverlay[idx] = false;
+
+    const scene = scenes[idx];
+    if (!scene) return;
+
+    scene
+      .querySelectorAll(".envelope-slot, .scene-overlay, .wash-center, .wash-top, .wash-lower-sky, .wash-sky")
+      .forEach((el) => el.classList.remove("is-hidden"));
+
+    const img = scene.querySelector(".scene-img");
+    if (img) {
+      if (!img.getAttribute("src") && img.dataset.src) {
+        img.src = img.dataset.src;
+      }
+      img.classList.remove("is-hidden");
+      await decodeImageElement(img);
+    }
+
+    const prevTime = masterTl ? masterTl.time() : 0;
+    const wasPaused = isPaused || !masterTl || masterTl.paused();
+    buildGsapStory();
+    if (masterTl) {
+      if (wasPaused) {
+        masterTl.pause(prevTime);
+      } else {
+        masterTl.play(prevTime);
+      }
+      updateProgressBars(prevTime);
+    }
+  }
+
+  /* -------------------------------------------------------
+     6. GSAP 7-Scene Timeline (Hybrid Foto 2.5D + Video Klip)
+     ------------------------------------------------------- */
+  function buildGsapStory() {
+    if (typeof window.gsap === "undefined") {
+      showDetails();
+      return;
+    }
+    const gsap = window.gsap;
+    gsap.ticker.lagSmoothing(500, 33);
+
+    if (masterTl) {
+      masterTl.kill();
+    }
+
+    // Reset state
+    gsap.set(scenes, { autoAlpha: 0 });
+    gsap.set(scenes[0], { autoAlpha: 1 });
+    scenes.forEach((s, idx) => {
+      s.style.zIndex = String(idx + 1);
+    });
+    gsap.set(".scene-overlay:not(.slot-finale-sky)", { opacity: 0, y: 12 });
+    gsap.set(".envelope-letter", { yPercent: 108, opacity: 0, scale: 0.96 });
+    gsap.set(".finale-phase", { opacity: 0, y: 10 });
+
+    const cameraMotion = [
+      { from: { scale: 1.06, xPercent: 0, yPercent: 0.6, force3D: true }, to: { scale: 1.0, xPercent: 0, yPercent: -0.6, force3D: true } },
+      { from: { scale: 1.05, xPercent: 1.4, yPercent: 0, force3D: true }, to: { scale: 1.01, xPercent: -1.4, yPercent: -0.6, force3D: true } },
+      { from: { scale: 1.06, xPercent: 0, yPercent: 1.8, force3D: true }, to: { scale: 1.01, xPercent: -0.6, yPercent: -1.4, force3D: true } },
+      { from: { scale: 1.01, xPercent: -1.2, yPercent: 0.6, force3D: true }, to: { scale: 1.06, xPercent: 1.2, yPercent: -0.6, force3D: true } },
+      { from: { scale: 1.06, xPercent: 0, yPercent: 1.5, force3D: true }, to: { scale: 1.01, xPercent: 0, yPercent: -1, force3D: true } },
+      { from: { scale: 1.0, xPercent: 0, yPercent: 0.6, force3D: true }, to: { scale: 1.04, xPercent: 0, yPercent: -0.6, force3D: true } },
+      { from: { scale: 1.05, xPercent: 0, yPercent: 1.6, force3D: true }, to: { scale: 1.0, xPercent: 0, yPercent: 0, force3D: true } },
+    ];
+
+    masterTl = gsap.timeline({
+      paused: true,
+      onUpdate: () => {
+        const t = masterTl.time();
+        updateProgressBars(t);
+        syncSceneVideos(t, false);
+      },
+      onComplete: () => {
+        pauseAllSceneVideos();
+        setPlayButtonState(true);
+        window.setTimeout(() => {
+          if (!storyStage.classList.contains("is-hidden")) {
+            showDetails(false);
+          }
+        }, 300);
+      },
+    });
+
+    scenes.forEach((scene, index) => {
+      const origIdx = activeEntries[index].origIdx;
+      const start = SCENE_STARTS[index];
+      const duration = SCENE_DURATIONS[index];
+      const fadeStart = index > 0 ? Math.max(0, start - CROSSFADE_DUR) : start;
+      const motionDuration = index > 0 ? duration + (start - fadeStart) : duration;
+      const img = scene.querySelector(".scene-img");
+      const motion = cameraMotion[origIdx] || cameraMotion[0];
+
+      if (index > 0) {
+        masterTl.fromTo(
+          scene,
+          { autoAlpha: 0 },
+          {
+            autoAlpha: 1,
+            duration: Math.max(0.1, CROSSFADE_DUR - 0.02),
+            ease: "power1.inOut",
+            immediateRender: false,
+          },
+          fadeStart
+        );
+        masterTl.set(scenes[index - 1], { autoAlpha: 0 }, start - 0.01);
+      }
+
+      if (!prefersReducedMotion && img && !sceneHasVideo[index] && origIdx !== 4) {
+        masterTl.fromTo(
+          img,
+          motion.from,
+          { ...motion.to, duration: motionDuration, ease: "none" },
+          fadeStart
+        );
+      }
+
+      if (origIdx === 0) {
+        const overlay = scene.querySelector(".scene-overlay");
+        if (overlay && !sceneHideOverlay[index]) {
+          masterTl.set(overlay, { opacity: 0, y: 12, force3D: true }, start);
+          masterTl.fromTo(
+            overlay,
+            { opacity: 0, y: 12, force3D: true },
+            { opacity: 1, y: 0, duration: 1.1, ease: "power2.out", force3D: true },
+            start + 0.25
+          );
+        }
+      } else if (origIdx >= 1 && origIdx <= 3) {
+        const overlay = scene.querySelector(".scene-overlay");
+        if (overlay && !sceneHideOverlay[index]) {
+          masterTl.set(overlay, { opacity: 0, y: 10, force3D: true }, fadeStart);
+          masterTl.set(overlay, { opacity: 0, y: 10, force3D: true }, start);
+          masterTl.fromTo(
+            overlay,
+            { opacity: 0, y: 10, force3D: true },
+            { opacity: 1, y: 0, duration: 0.9, ease: "power2.out", force3D: true },
+            start + 0.35
+          );
+        }
+      } else if (origIdx === 4) {
+        const k = duration / 15;
+        const mediaTarget = sceneVideos[index] || img;
+        const storyOverlay = scene.querySelector(".clip5-story");
+        const groomCard = scene.querySelector(".clip5-portrait--groom");
+        const brideCard = scene.querySelector(".clip5-portrait--bride");
+
+        if (mediaTarget) {
+          const widePose = { scale: 1 / 1.4, xPercent: 0, yPercent: 0, force3D: true };
+          const groomPose = { scale: 1, xPercent: 12.5, yPercent: 6.5, force3D: true };
+          const bridePose = { scale: 1, xPercent: -12, yPercent: 3.5, force3D: true };
+
+          gsap.set(mediaTarget, widePose);
+          masterTl.set(mediaTarget, widePose, fadeStart);
+          if (!prefersReducedMotion) {
+            // Fase 2: Zoom-in Naufal (berhenti pada scale 1:1 agar tajam tanpa upscaling GPU)
+            masterTl.to(
+              mediaTarget,
+              { ...groomPose, duration: 1.15 * k, ease: "sine.inOut" },
+              start + 3.35 * k
+            );
+            // Fase 3: Zoom-out jeda napas
+            masterTl.to(
+              mediaTarget,
+              { ...widePose, duration: 0.9 * k, ease: "sine.inOut" },
+              start + 8.05 * k
+            );
+            // Fase 4: Zoom-in Izah
+            masterTl.to(
+              mediaTarget,
+              { ...bridePose, duration: 1.1 * k, ease: "sine.inOut" },
+              start + 8.95 * k
+            );
+            // Fase 5: Zoom-out penutup kembali wide
+            masterTl.to(
+              mediaTarget,
+              { ...widePose, duration: 1.2 * k, ease: "sine.inOut" },
+              start + 13.65 * k
+            );
+          }
+        }
+
+        if (!sceneHideOverlay[index]) {
+          if (storyOverlay) {
+            masterTl.set(storyOverlay, { opacity: 0, y: 10, force3D: true }, fadeStart);
+            masterTl.set(storyOverlay, { opacity: 0, y: 10, force3D: true }, start);
+            masterTl.fromTo(
+              storyOverlay,
+              { opacity: 0, y: 10, force3D: true },
+              { opacity: 1, y: 0, duration: 0.85 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 0.35 * k
+            );
+            masterTl.to(
+              storyOverlay,
+              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.in", force3D: true },
+              start + 3.0 * k
+            );
+          }
+          if (groomCard) {
+            masterTl.set(groomCard, { opacity: 0, y: 10, force3D: true }, fadeStart);
+            masterTl.fromTo(
+              groomCard,
+              { opacity: 0, y: 10, force3D: true },
+              { opacity: 1, y: 0, duration: 0.7 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 4.3 * k
+            );
+            masterTl.to(
+              groomCard,
+              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.in", force3D: true },
+              start + 7.8 * k
+            );
+          }
+          if (brideCard) {
+            masterTl.set(brideCard, { opacity: 0, y: 10, force3D: true }, fadeStart);
+            masterTl.fromTo(
+              brideCard,
+              { opacity: 0, y: 10, force3D: true },
+              { opacity: 1, y: 0, duration: 0.7 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 9.85 * k
+            );
+            masterTl.to(
+              brideCard,
+              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.in", force3D: true },
+              start + 13.3 * k
+            );
+          }
+        }
+      } else if (origIdx === 5) {
+        const letter = scene.querySelector(".envelope-letter");
+        if (letter && !sceneHideOverlay[index]) {
+          masterTl.to(letter, { yPercent: 0, opacity: 1, scale: 1, duration: 1.5, ease: "power3.out" }, start + 0.6);
+        }
+      } else if (origIdx === 6) {
+        const f1 = scene.querySelector(".finale-phase-1");
+        const f2 = scene.querySelector(".finale-phase-2");
+        const f3 = scene.querySelector(".finale-phase-3");
+
+        if (f1 && f2 && f3 && !sceneHideOverlay[index]) {
+          masterTl.to(f1, { opacity: 1, y: 0, duration: 0.85 }, start + 0.5);
+          masterTl.to(f1, { opacity: 0, duration: 0.6 }, start + 5.2);
+
+          masterTl.to(f2, { opacity: 1, y: 0, duration: 0.85 }, start + 5.7);
+          masterTl.to(f2, { opacity: 0, duration: 0.6 }, start + 11.7);
+
+          masterTl.to(f3, { opacity: 1, y: 0, duration: 0.85 }, start + 12.2);
+        }
+      }
+    });
+  }
+
+  /* -------------------------------------------------------
+     6. Video Mode Player (saat storyMode === "video")
+     ------------------------------------------------------- */
+  function setupVideoMode() {
+    gsapStage.classList.add("is-hidden");
+    storyVideo.classList.remove("is-hidden");
+    storyVideo.poster = cfg.posterSrc;
+
+    storyVideo.addEventListener("timeupdate", () => {
+      if (storyVideo.duration) {
+        updateProgressBars((storyVideo.currentTime / storyVideo.duration) * TOTAL_DURATION);
+      }
+    });
+
+    storyVideo.addEventListener("ended", () => {
+      setPlayButtonState(true);
+      showDetails();
+    });
+  }
+
+  /* -------------------------------------------------------
+     7. Kontrol Navigasi Layar & Tap Kiri/Kanan Ala IG/WA Story
+     ------------------------------------------------------- */
+  let clearHoldState = () => {};
+
+  function playStoryFromStart(opts = {}) {
+    clearHoldState();
+    if (detailsTransitionTl) {
+      detailsTransitionTl.kill();
+      detailsTransitionTl = null;
+    }
+    if (typeof window.gsap !== "undefined") {
+      const resetTargets = [
+        detailsSheet,
+        endingContent,
+        endingActions,
+        storyProgress,
+        stageControls,
+      ].filter(Boolean);
+      window.gsap.set(resetTargets, { clearProps: "opacity,y,transform" });
+    }
+    detailsSheet.classList.add("is-hidden");
+    storyStage.classList.remove("is-hidden", "is-holding");
+    storyStage.removeAttribute("aria-hidden");
+    setPlayButtonState(false);
+    startParticles();
+
+    if (!audioStartedOnce && !audioStarting && !userMutedAudio && cfg.audioSrc) {
+      startBackgroundAudio(true);
+    }
+
+    if (typeof window.gsap === "undefined" && cfg.storyMode !== "video") {
+      showDetails(true);
+      return;
+    }
+
+    if (cfg.storyMode === "video") {
+      storyVideo.currentTime = 0;
+      storyVideo.play().catch(() => {});
+    } else if (masterTl) {
+      if (opts.fromCover) {
+        sceneVideos.forEach((v, i) => {
+          if (v && i !== 0 && !v.paused) v.pause();
+        });
+      } else {
+        pauseAllSceneVideos();
+      }
+      resetSceneVideoOrigins(-1);
+      masterTl.play(0);
+      syncSceneVideos(0, true);
+    }
+  }
+
+  function togglePlayPause() {
+    if (cfg.storyMode === "video") {
+      if (storyVideo.paused) {
+        storyVideo.play();
+        setPlayButtonState(false);
+      } else {
+        storyVideo.pause();
+        setPlayButtonState(true);
+      }
+      return;
+    }
+
+    if (!masterTl) return;
+    if (masterTl.progress() >= 0.999) {
+      playStoryFromStart();
+      return;
+    }
+
+    if (isPaused) {
+      masterTl.resume();
+      setPlayButtonState(false);
+      syncSceneVideos(masterTl.time(), true);
+    } else {
+      masterTl.pause();
+      setPlayButtonState(true);
+      pauseAllSceneVideos();
+    }
+  }
+
+  function jumpToScene(sceneIndex) {
+    const safeIdx = Math.max(0, Math.min(SCENE_COUNT - 1, sceneIndex));
+    if (cfg.storyMode === "video" && storyVideo.duration) {
+      storyVideo.currentTime = (SCENE_STARTS[safeIdx] / TOTAL_DURATION) * storyVideo.duration;
+      return;
+    }
+    if (!masterTl) return;
+    sceneVideos.forEach((v, i) => {
+      if (!v || i === safeIdx) return;
+      if (!v.paused) v.pause();
+      if (v.readyState >= 1 && v.currentTime > 0.05) {
+        v.currentTime = 0;
+      }
+    });
+    resetSceneVideoOrigins(safeIdx);
+    const target = SCENE_STARTS[safeIdx];
+    masterTl.seek(target, false);
+    updateProgressBars(target);
+    if (isPaused) {
+      masterTl.resume();
+      setPlayButtonState(false);
+    }
+    syncSceneVideos(target, true);
+  }
+
+  function goPrevScene() {
+    const idx = getCurrentSceneIndex();
+    jumpToScene(Math.max(0, idx - 1));
+  }
+
+  function goNextScene() {
+    const idx = getCurrentSceneIndex();
+    if (idx < SCENE_COUNT - 1) {
+      jumpToScene(idx + 1);
+    } else {
+      showDetails(false);
+    }
+  }
+
+  function showDetails(immediate = false) {
+    clearHoldState();
+    if (cfg.storyMode === "video") {
+      storyVideo.pause();
+    } else {
+      if (masterTl) masterTl.pause();
+      pauseAllSceneVideos();
+    }
+
+    if (detailsTransitionTl) {
+      detailsTransitionTl.kill();
+      detailsTransitionTl = null;
+    }
+
+    if (immediate || prefersReducedMotion || typeof window.gsap === "undefined") {
+      stopParticles();
+      storyStage.classList.add("is-hidden");
+      storyStage.setAttribute("aria-hidden", "true");
+      detailsSheet.classList.remove("is-hidden");
+      if (typeof window.gsap !== "undefined") {
+        const resetTargets = [
+          detailsSheet,
+          endingContent,
+          endingActions,
+          storyProgress,
+          stageControls,
+        ].filter(Boolean);
+        window.gsap.set(resetTargets, { clearProps: "opacity,y,transform" });
+      }
+      return;
+    }
+
+    const gsap = window.gsap;
+    const fadeOutTargets = [
+      storyProgress,
+      stageControls,
+    ].filter(Boolean);
+
+    // Tahan #storyStage di bawah #detailsSheet selama crossfade agar latar senja menyatu tanpa kedip gelap
+    detailsSheet.classList.remove("is-hidden");
+    gsap.set(detailsSheet, { opacity: 0 });
+    if (endingContent) gsap.set(endingContent, { opacity: 0, y: 12 });
+    if (endingActions) gsap.set(endingActions, { opacity: 0, y: 6 });
+
+    detailsTransitionTl = gsap.timeline({
+      onComplete: () => {
+        stopParticles();
+        storyStage.classList.add("is-hidden");
+        storyStage.setAttribute("aria-hidden", "true");
+        gsap.set(fadeOutTargets, { clearProps: "opacity" });
+        detailsTransitionTl = null;
+      },
+    });
+
+    if (fadeOutTargets.length) {
+      detailsTransitionTl.to(fadeOutTargets, { opacity: 0, duration: 0.65, ease: "power2.inOut" }, 0);
+    }
+    detailsTransitionTl.to(detailsSheet, { opacity: 1, duration: 1.15, ease: "power2.inOut" }, 0.05);
+    if (endingContent) {
+      detailsTransitionTl.to(endingContent, { opacity: 1, y: 0, duration: 0.95, ease: "power2.out" }, 0.35);
+    }
+    if (endingActions) {
+      detailsTransitionTl.to(endingActions, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.55);
+    }
+  }
+
+  /* -------------------------------------------------------
+     8. Full Preloader 0% -> 100% Sebelum Cerita Dimulai
+     ------------------------------------------------------- */
+  function setLoaderProgress(percent) {
+    const pct = Math.max(0, Math.min(100, Math.round(percent)));
+    if (loaderFill) loaderFill.style.width = `${pct}%`;
+    if (loaderPercent) loaderPercent.textContent = `${pct}%`;
+  }
+
+  function finishPreload() {
+    setLoaderProgress(100);
+    assetsReady = true;
+    window.setTimeout(() => {
+      if (coverLoader) coverLoader.classList.add("is-hidden");
+      if (openStoryBtn) {
+        openStoryBtn.classList.remove("is-hidden");
+        if (!prefersReducedMotion && typeof window.gsap !== "undefined") {
+          window.gsap.fromTo(openStoryBtn, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" });
+        }
+      }
+    }, 220);
+  }
+
+  function decodeImageElement(imgEl) {
+    if (!imgEl) return Promise.resolve();
+    const src = imgEl.getAttribute("src");
+    if (!src) return Promise.resolve();
+
+    const loaded = imgEl.complete && imgEl.naturalWidth > 0
+      ? Promise.resolve()
+      : new Promise((resolve) => {
+          imgEl.addEventListener("load", resolve, { once: true });
+          imgEl.addEventListener("error", resolve, { once: true });
+        });
+
+    return loaded.then(() => (typeof imgEl.decode === "function" ? imgEl.decode().catch(() => {}) : undefined));
+  }
+
+  function waitCoverReady(coverEl, maxWaitMs = 4000) {
+    if (!coverEl) return Promise.resolve();
+    return Promise.race([
+      decodeImageElement(coverEl),
+      new Promise((resolve) => window.setTimeout(resolve, maxWaitMs)),
+    ]);
+  }
+
+  function inferMimeType(url, headerType) {
+    const clean = (headerType || "").split(";")[0].trim().toLowerCase();
+    if (clean === "audio/mp4a-latm") return "audio/mp4";
+    if (clean && clean !== "application/octet-stream") return clean;
+    if (/\.mp4($|\?)/i.test(url)) return "video/mp4";
+    if (/\.m4a($|\?)/i.test(url)) return "audio/mp4";
+    if (/\.mp3($|\?)/i.test(url)) return "audio/mpeg";
+    if (/\.jpe?g($|\?)/i.test(url)) return "image/jpeg";
+    if (/\.png($|\?)/i.test(url)) return "image/png";
+    if (/\.webp($|\?)/i.test(url)) return "image/webp";
+    return clean || "application/octet-stream";
+  }
+
+  async function fetchWithProgress(url, onProgress, timeoutMs = 14000, parentSignal = null) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+
+    const onParentAbort = () => controller.abort();
+    if (parentSignal) {
+      if (parentSignal.aborted) {
+        controller.abort();
+      } else {
+        parentSignal.addEventListener("abort", onParentAbort, { once: true });
+      }
+    }
+
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} for ${url}`);
+      }
+      const contentLength = Number(res.headers.get("content-length") || 0);
+      const mimeType = inferMimeType(url, res.headers.get("content-type"));
+
+      if (!res.body || typeof res.body.getReader !== "function") {
+        const blob = await res.blob();
+        onProgress(blob.size || 1, blob.size || 1);
+        return blob;
+      }
+
+      const reader = res.body.getReader();
+      const chunks = [];
+      let received = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        onProgress(received, contentLength);
+      }
+
+      onProgress(received, contentLength || received || 1);
+      return new Blob(chunks, { type: mimeType });
+    } catch (err) {
+      if (timedOut) {
+        throw new Error(`Timeout fetching ${url}`);
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timer);
+      if (parentSignal) {
+        parentSignal.removeEventListener("abort", onParentAbort);
+      }
+    }
+  }
+
+  async function fetchWithRetry(url, onProgress, timeoutMs = 14000, retries = 1, parentSignal = null) {
+    let lastErr;
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      if (parentSignal && parentSignal.aborted) {
+        throw new Error("Aborted");
+      }
+      try {
+        return await fetchWithProgress(url, onProgress, timeoutMs, parentSignal);
+      } catch (err) {
+        lastErr = err;
+        if (attempt === retries || (parentSignal && parentSignal.aborted)) {
+          throw lastErr;
+        }
+      }
+    }
+    throw lastErr;
+  }
+
+  function waitVideoReady(videoEl) {
+    if (!videoEl) return Promise.resolve(true);
+    if (videoEl.readyState >= 2) return Promise.resolve(true);
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(ok);
+      };
+      const timer = window.setTimeout(() => done(true), 2500);
+      videoEl.addEventListener("loadeddata", () => done(true), { once: true });
+      videoEl.addEventListener("canplay", () => done(true), { once: true });
+      videoEl.addEventListener("error", () => done(false), { once: true });
+    });
+  }
+
+  function preParkAudio() {
+    if (!cfg.audioSrc || !bgmAudio.src || bgmAudio.readyState < 1) return;
+    const targetStart =
+      bgmAudio.duration && Number.isFinite(bgmAudio.duration)
+        ? Math.min(AUDIO_START_SEC, Math.max(0, bgmAudio.duration - 1))
+        : AUDIO_START_SEC;
+    if (Math.abs(bgmAudio.currentTime - targetStart) > 0.5) {
+      try {
+        bgmAudio.currentTime = targetStart;
+      } catch (_) {}
+    }
+  }
+
+  function waitAudioReady(audioEl) {
+    if (!audioEl || !cfg.audioSrc) return Promise.resolve(true);
+    if (audioEl.readyState >= 1) {
+      preParkAudio();
+      return Promise.resolve(true);
+    }
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        if (ok) preParkAudio();
+        resolve(ok);
+      };
+      const timer = window.setTimeout(() => done(true), 2500);
+      audioEl.addEventListener("loadedmetadata", () => done(true), { once: true });
+      audioEl.addEventListener("canplay", () => done(true), { once: true });
+      audioEl.addEventListener("error", () => done(false), { once: true });
+    });
+  }
+
+  async function preloadHybridAssets() {
+    // Tahap 0: Pastikan gambar sampul awal selesai dimuat & dirender sebelum antrean cerita dimulai
+    const coverBg = document.querySelector(".cover-bg");
+    await waitCoverReady(coverBg, 4000);
+    setLoaderProgress(5);
+
+    const coverSrc = coverBg ? coverBg.getAttribute("src") || "" : "";
+    const endingBg = detailsSheet.querySelector(".ending-bg");
+    const activeSceneImgs = scenes
+      .map((scene) => scene.querySelector(".scene-img:not(.is-hidden)"))
+      .filter(Boolean);
+    const deferredImgs = [
+      ...activeSceneImgs,
+      ...(endingBg ? [endingBg] : []),
+    ].filter((el) => el.dataset.src || el.getAttribute("src"));
+
+    const activeVideos = sceneVideos
+      .map((videoEl, idx) => ({ idx, videoEl, url: videoEl ? videoEl.dataset.videoSrc : "" }))
+      .filter((item) => item.videoEl && item.url);
+
+    const imgUrlSet = new Set(
+      deferredImgs
+        .map((el) => el.dataset.src || el.getAttribute("src"))
+        .filter((u) => Boolean(u) && u !== coverSrc)
+    );
+    const preloadAudio = Boolean(cfg.audioSrc && networkProfile === "fast");
+
+    // Urutkan aset sesuai urutan pemutaran adegan agar progres awal langsung mengunci Klip 1 -> penutup
+    const orderedUrls = [];
+    scenes.forEach((scene, idx) => {
+      const vUrl = sceneVideos[idx]?.dataset.videoSrc || "";
+      if (vUrl) {
+        orderedUrls.push(vUrl);
+        return;
+      }
+      const img = scene.querySelector(".scene-img:not(.is-hidden)");
+      const iUrl = img ? img.dataset.src || img.getAttribute("src") || "" : "";
+      if (iUrl && iUrl !== coverSrc) {
+        orderedUrls.push(iUrl);
+      }
+    });
+    if (endingBg) {
+      const eUrl = endingBg.dataset.src || endingBg.getAttribute("src") || "";
+      if (eUrl && eUrl !== coverSrc) orderedUrls.push(eUrl);
+    }
+    if (preloadAudio) orderedUrls.push(cfg.audioSrc);
+
+    const uniqueUrls = Array.from(new Set(orderedUrls));
+
+    const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+    if (!isHttp || typeof window.fetch !== "function") {
+      let doneCount = 0;
+      const hasAudio = Boolean(cfg.audioSrc);
+      const totalItems = Math.max(
+        1,
+        deferredImgs.length + activeVideos.length + (hasAudio ? 1 : 0)
+      );
+      deferredImgs.forEach((imgEl) => {
+        if (!imgEl.getAttribute("src") && imgEl.dataset.src) {
+          imgEl.src = imgEl.dataset.src;
+        }
+      });
+      activeVideos.forEach((item) => {
+        item.videoEl.src = item.url;
+        item.videoEl.load();
+      });
+      if (hasAudio) {
+        bgmAudio.preload = "auto";
+        bgmAudio.src = cfg.audioSrc;
+        bgmAudio.load();
+      }
+      await Promise.all([
+        ...deferredImgs.map((imgEl) =>
+          decodeImageElement(imgEl).then(() => {
+            doneCount += 1;
+            setLoaderProgress(5 + (doneCount / totalItems) * 95);
+          })
+        ),
+        ...activeVideos.map((item) =>
+          waitVideoReady(item.videoEl).then(async (ok) => {
+            if (!ok) {
+              await fallbackSceneToImage(item.idx);
+            }
+            doneCount += 1;
+            setLoaderProgress(5 + (doneCount / totalItems) * 95);
+          })
+        ),
+        ...(hasAudio
+          ? [
+              waitAudioReady(bgmAudio).then(() => {
+                doneCount += 1;
+                setLoaderProgress(5 + (doneCount / totalItems) * 95);
+              }),
+            ]
+          : []),
+      ]);
+      finishPreload();
+      return;
+    }
+
+    if (cfg.audioSrc && !preloadAudio) {
+      bgmAudio.preload = "metadata";
+      bgmAudio.src = cfg.audioSrc;
+    }
+
+    if (uniqueUrls.length === 0) {
+      finishPreload();
+      return;
+    }
+
+    const stateByUrl = new Map(
+      uniqueUrls.map((url) => [url, { received: 0, total: 0, done: false }])
+    );
+
+    let highestPct = 5;
+    const recomputeProgress = () => {
+      let sumKnownTotal = 0;
+      let sumKnownReceived = 0;
+      let knownCount = 0;
+      let fractionSum = 0;
+
+      stateByUrl.forEach((st) => {
+        if (st.done) {
+          fractionSum += 1;
+        } else if (st.total > 0) {
+          fractionSum += Math.min(0.99, st.received / st.total);
+        }
+        if (st.total > 0) {
+          knownCount += 1;
+          sumKnownTotal += st.total;
+          sumKnownReceived += Math.min(st.received, st.total);
+        }
+      });
+
+      const ratio =
+        knownCount === uniqueUrls.length && sumKnownTotal > 0
+          ? sumKnownReceived / sumKnownTotal
+          : fractionSum / uniqueUrls.length;
+      const nextPct = 5 + ratio * 85;
+      if (nextPct > highestPct) {
+        highestPct = nextPct;
+        setLoaderProgress(highestPct);
+      }
+    };
+
+    const globalAbort = new AbortController();
+    const globalCeilingTimer = window.setTimeout(() => {
+      globalAbort.abort();
+    }, 30000);
+
+    try {
+      const blobMap = new Map();
+      const failedUrls = new Set();
+
+      // Antrean maks 3 unduhan paralel berurutan agar server lokal & Wi-Fi HP tidak tersumbat
+      let queueIdx = 0;
+      const concurrency = Math.min(3, uniqueUrls.length);
+      const runWorker = async () => {
+        while (queueIdx < uniqueUrls.length) {
+          if (globalAbort.signal.aborted) break;
+          const url = uniqueUrls[queueIdx];
+          queueIdx += 1;
+          const st = stateByUrl.get(url);
+          const isImg = imgUrlSet.has(url);
+          try {
+            const blob = isImg
+              ? await fetchWithRetry(
+                  url,
+                  (received, total) => {
+                    st.received = received;
+                    if (total > 0) st.total = total;
+                    recomputeProgress();
+                  },
+                  25000,
+                  1,
+                  globalAbort.signal
+                )
+              : await fetchWithProgress(
+                  url,
+                  (received, total) => {
+                    st.received = received;
+                    if (total > 0) st.total = total;
+                    recomputeProgress();
+                  },
+                  25000,
+                  globalAbort.signal
+                );
+            const blobUrl = URL.createObjectURL(blob);
+            createdBlobUrls.push(blobUrl);
+            blobMap.set(url, blobUrl);
+          } catch (_) {
+            failedUrls.add(url);
+          } finally {
+            st.done = true;
+            recomputeProgress();
+          }
+        }
+      };
+
+      await Promise.all(Array.from({ length: concurrency }, () => runWorker()));
+
+      window.clearTimeout(globalCeilingTimer);
+
+      // Pasang Blob URL ke gambar aktif (atau fallback URL langsung jika fetch gagal / sudah ter-cache cover)
+      deferredImgs.forEach((imgEl) => {
+        const orig = imgEl.dataset.src || imgEl.getAttribute("src");
+        if (!orig) return;
+        imgEl.src = blobMap.has(orig) ? blobMap.get(orig) : orig;
+      });
+
+      const hasAudioBlob = Boolean(preloadAudio && !failedUrls.has(cfg.audioSrc) && blobMap.has(cfg.audioSrc));
+      if (hasAudioBlob) {
+        bgmAudio.preload = "auto";
+        bgmAudio.src = blobMap.get(cfg.audioSrc);
+        bgmAudio.load();
+      } else if (cfg.audioSrc) {
+        // Fallback streaming langsung pada jaringan lambat/terbatas tanpa menahan tombol Buka Cerita
+        bgmAudio.preload = "metadata";
+        bgmAudio.src = cfg.audioSrc;
+      }
+
+      const readyVideos = [];
+      for (const item of activeVideos) {
+        if (failedUrls.has(item.url) || !blobMap.has(item.url)) {
+          await fallbackSceneToImage(item.idx);
+        } else {
+          item.videoEl.src = blobMap.get(item.url);
+          item.videoEl.load();
+          readyVideos.push(item);
+        }
+      }
+
+      // Decode gambar di GPU + tunggu frame awal video & audio Blob (90% -> 100%)
+      const allImgsToDecode = [...deferredImgs];
+      const mediaReadyCount = Math.max(1, allImgsToDecode.length + readyVideos.length + (hasAudioBlob ? 1 : 0));
+      let decoded = 0;
+      await Promise.all([
+        ...allImgsToDecode.map((imgEl) =>
+          decodeImageElement(imgEl).then(() => {
+            decoded += 1;
+            setLoaderProgress(90 + (decoded / mediaReadyCount) * 10);
+          })
+        ),
+        ...readyVideos.map((item) =>
+          waitVideoReady(item.videoEl).then(async (ok) => {
+            if (!ok) {
+              item.videoEl.src = item.url;
+              item.videoEl.load();
+              const directOk = await waitVideoReady(item.videoEl);
+              if (!directOk) {
+                await fallbackSceneToImage(item.idx);
+              }
+            }
+            decoded += 1;
+            setLoaderProgress(90 + (decoded / mediaReadyCount) * 10);
+          })
+        ),
+        ...(hasAudioBlob
+          ? [
+              waitAudioReady(bgmAudio).then(() => {
+                decoded += 1;
+                setLoaderProgress(90 + (decoded / mediaReadyCount) * 10);
+              }),
+            ]
+          : []),
+      ]);
+      finishPreload();
+    } catch (_) {
+      window.clearTimeout(globalCeilingTimer);
+      deferredImgs.forEach((imgEl) => {
+        if (!imgEl.getAttribute("src") && imgEl.dataset.src) {
+          imgEl.src = imgEl.dataset.src;
+        }
+      });
+      if (cfg.audioSrc) {
+        bgmAudio.preload = "metadata";
+        bgmAudio.src = cfg.audioSrc;
+      }
+      for (const item of activeVideos) {
+        await fallbackSceneToImage(item.idx);
+      }
+      await Promise.all(
+        deferredImgs.map((imgEl) => decodeImageElement(imgEl))
+      );
+      finishPreload();
+    }
+  }
+
+  async function preloadVideoMode() {
+    await waitCoverReady(document.querySelector(".cover-bg"), 4000);
+    setLoaderProgress(5);
+    const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+    if (!isHttp || typeof window.fetch !== "function") {
+      storyVideo.src = cfg.videoSrc;
+      storyVideo.load();
+      await new Promise((resolve) => {
+        if (storyVideo.readyState >= 3) {
+          resolve();
+          return;
+        }
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        storyVideo.addEventListener("canplaythrough", done, { once: true });
+        storyVideo.addEventListener("error", done, { once: true });
+        window.setTimeout(done, 4000);
+      });
+      finishPreload();
+      return;
+    }
+
+    try {
+      const videoBlob = await fetchWithProgress(cfg.videoSrc, (received, total) => {
+        if (total > 0) {
+          setLoaderProgress((received / total) * 95);
+        }
+      });
+      storyVideo.src = URL.createObjectURL(videoBlob);
+      await new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        storyVideo.addEventListener("canplay", done, { once: true });
+        storyVideo.addEventListener("error", done, { once: true });
+        window.setTimeout(done, 1500);
+      });
+      finishPreload();
+    } catch (_) {
+      // Jika assets/story.mp4 belum tersedia, otomatis fallback ke mode hybrid GSAP
+      cfg.storyMode = "gsap";
+      storyVideo.classList.add("is-hidden");
+      gsapStage.classList.remove("is-hidden");
+      setupHybridScenes();
+      buildGsapStory();
+      await preloadHybridAssets();
+    }
+  }
+
+  function preloadAllAssets() {
+    if (cfg.storyMode === "video") {
+      readyPromise = preloadVideoMode();
+    } else {
+      readyPromise = preloadHybridAssets();
+    }
+  }
+
+  /* -------------------------------------------------------
+     9. Wire Events, Deep-Link Hash & Init
+     ------------------------------------------------------- */
+  hydrateConfig();
+  initParticles();
+
+  if (cfg.storyMode === "video") {
+    setupVideoMode();
+  } else {
+    setupHybridScenes();
+    buildGsapStory();
+  }
+  preloadAllAssets();
+
+  function seekVideoFrameForHash(videoEl, offsetSec) {
+    if (!videoEl) return;
+    const seekOnce = () => {
+      const maxT =
+        videoEl.duration && Number.isFinite(videoEl.duration)
+          ? Math.max(0, videoEl.duration - 0.04)
+          : offsetSec;
+      videoEl.currentTime = Math.min(offsetSec, maxT);
+      videoEl.pause();
+    };
+    if (videoEl.readyState >= 1) {
+      seekOnce();
+    } else {
+      videoEl.addEventListener("loadedmetadata", seekOnce, { once: true });
+      videoEl.addEventListener("loadeddata", seekOnce, { once: true });
+    }
+  }
+
+  function applyHashRoute() {
+    const hash = (window.location.hash || "").toLowerCase();
+    if (hash === "#detail") {
+      coverGate.classList.add("is-hidden");
+      showDetails(true);
+      return;
+    }
+    const match = hash.match(/^#adegan-([1-7])$/);
+    if (match) {
+      const requestedOrigIdx = Number(match[1]) - 1;
+      let activeIdx = activeEntries.findIndex((e) => e.origIdx === requestedOrigIdx);
+      if (activeIdx === -1) {
+        activeIdx = activeEntries.findIndex((e) => e.origIdx > requestedOrigIdx);
+        if (activeIdx === -1) activeIdx = Math.max(0, activeEntries.length - 1);
+      }
+      const resolvedOrigIdx = activeEntries[activeIdx].origIdx;
+      coverGate.classList.add("is-hidden");
+      detailsSheet.classList.add("is-hidden");
+      storyStage.classList.remove("is-hidden");
+      storyStage.removeAttribute("aria-hidden");
+      const offset = resolvedOrigIdx === 6 ? 8.5 : resolvedOrigIdx === 5 ? 5.5 : 2.0;
+      const targetTime = Math.min(TOTAL_DURATION - 0.1, SCENE_STARTS[activeIdx] + offset);
+      setPlayButtonState(true);
+      pauseAllSceneVideos();
+      if (masterTl) {
+        masterTl.pause(targetTime);
+        updateProgressBars(targetTime);
+      }
+      readyPromise.then(() => {
+        pauseAllSceneVideos();
+        if (sceneVideos[activeIdx]) {
+          seekVideoFrameForHash(sceneVideos[activeIdx], offset);
+        }
+      });
+    }
+  }
+
+  applyHashRoute();
+  window.addEventListener("hashchange", applyHashRoute);
+
+  openStoryBtn.addEventListener("click", () => {
+    storyStage.classList.remove("is-hidden");
+    storyStage.removeAttribute("aria-hidden");
+    startBackgroundAudio(true);
+
+    if (cfg.storyMode !== "video" && sceneVideos[0]) {
+      sceneVideos[0].muted = true;
+      sceneVideos[0].volume = 0;
+      sceneVideos[0].play().catch(() => {});
+    }
+
+    if (!prefersReducedMotion && typeof window.gsap !== "undefined") {
+      window.gsap.to(coverGate, {
+        opacity: 0,
+        duration: 0.35,
+        ease: "power2.out",
+        onComplete: () => {
+          coverGate.classList.add("is-hidden");
+          window.gsap.set(coverGate, { clearProps: "opacity" });
+        },
+      });
+    } else {
+      coverGate.classList.add("is-hidden");
+    }
+
+    window.requestAnimationFrame(() => {
+      playStoryFromStart({ fromCover: true });
+    });
+  });
+
+  // Proteksi media (blokir hold simpan gambar/video, drag, dan sorot teks)
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+  document.addEventListener("dragstart", (e) => e.preventDefault());
+  document.addEventListener("selectstart", (e) => e.preventDefault());
+
+  // IG/WA Story gesture: Tap singkat (<220ms) = Next/Prev, Tahan (>=220ms) = Hold-to-Pause
+  const HOLD_THRESHOLD_MS = 220;
+  let holdTimer = null;
+  let wasPausedBeforeHold = false;
+  let pointerDownPos = null;
+  let suppressClickUntil = 0;
+
+  clearHoldState = () => {
+    if (holdTimer) {
+      window.clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+    isHoldingPause = false;
+    pointerDownPos = null;
+    storyStage.classList.remove("is-holding");
+  };
+
+  function bindTapZone(btn, onTap) {
+    if (!btn) return;
+
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      clearHoldState();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      wasPausedBeforeHold = isPaused;
+
+      holdTimer = window.setTimeout(() => {
+        holdTimer = null;
+        isHoldingPause = true;
+        storyStage.classList.add("is-holding");
+        if (cfg.storyMode === "video") {
+          if (!storyVideo.paused) storyVideo.pause();
+        } else {
+          if (masterTl && !masterTl.paused()) masterTl.pause();
+          pauseAllSceneVideos();
+        }
+      }, HOLD_THRESHOLD_MS);
+    });
+
+    btn.addEventListener("pointermove", (e) => {
+      if (!pointerDownPos || !holdTimer) return;
+      const dx = Math.abs(e.clientX - pointerDownPos.x);
+      const dy = Math.abs(e.clientY - pointerDownPos.y);
+      if (dx > 24 || dy > 24) {
+        window.clearTimeout(holdTimer);
+        holdTimer = null;
+        pointerDownPos = null;
+      }
+    });
+
+    const handleRelease = (e) => {
+      if (holdTimer) {
+        window.clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      if (isHoldingPause) {
+        isHoldingPause = false;
+        pointerDownPos = null;
+        storyStage.classList.remove("is-holding");
+        suppressClickUntil = Date.now() + 400;
+        if (!wasPausedBeforeHold) {
+          if (cfg.storyMode === "video") {
+            storyVideo.play().catch(() => {});
+          } else if (masterTl) {
+            masterTl.resume();
+            syncSceneVideos(masterTl.time(), true);
+          }
+        }
+        return;
+      }
+
+      if (e.type === "pointerup" && pointerDownPos) {
+        const dx = Math.abs(e.clientX - pointerDownPos.x);
+        const dy = Math.abs(e.clientY - pointerDownPos.y);
+        pointerDownPos = null;
+        if (dx <= 24 && dy <= 24) {
+          suppressClickUntil = Date.now() + 400;
+          onTap();
+        }
+      } else {
+        pointerDownPos = null;
+      }
+    };
+
+    btn.addEventListener("pointerup", handleRelease);
+    btn.addEventListener("pointercancel", handleRelease);
+    btn.addEventListener("pointerleave", handleRelease);
+    btn.addEventListener("click", () => {
+      if (Date.now() < suppressClickUntil) return;
+      onTap();
+    });
+  }
+
+  bindTapZone(tapPrevBtn, goPrevScene);
+  bindTapZone(tapNextBtn, goNextScene);
+  togglePlayBtn.addEventListener("click", togglePlayPause);
+  openDetailsBtn.addEventListener("click", () => showDetails(false));
+  backToStoryBtn.addEventListener("click", playStoryFromStart);
+
+  progressSegs.forEach((seg, idx) => {
+    seg.addEventListener("click", () => jumpToScene(idx));
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const code = e.code || "";
+    const keyUpper = (e.key || "").toUpperCase();
+    const mod = e.ctrlKey || e.metaKey;
+
+    // Blokir shortcut umum Developer Tools & View Source
+    if (
+      e.key === "F12" ||
+      (mod && e.shiftKey && (code === "KeyI" || code === "KeyJ" || code === "KeyC" || keyUpper === "I" || keyUpper === "J" || keyUpper === "C")) ||
+      (e.metaKey && e.altKey && (code === "KeyI" || code === "KeyJ" || code === "KeyC" || keyUpper === "I" || keyUpper === "J" || keyUpper === "C")) ||
+      (mod && (code === "KeyU" || code === "KeyS" || keyUpper === "U" || keyUpper === "S"))
+    ) {
+      e.preventDefault();
+      return;
+    }
+
+    if (!coverGate.classList.contains("is-hidden") || storyStage.classList.contains("is-hidden")) {
+      return;
+    }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      goPrevScene();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      goNextScene();
+    } else if (e.key === " ") {
+      e.preventDefault();
+      togglePlayPause();
+    }
+  });
+
+  audioButtons.forEach((btn) => {
+    btn.addEventListener("click", toggleBackgroundAudio);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!bgmAudio.src) return;
+    if (document.hidden && audioPlaying && !bgmAudio.paused) {
+      wasPausedByHidden = true;
+      bgmAudio.pause();
+    } else if (!document.hidden && wasPausedByHidden && !userMutedAudio) {
+      wasPausedByHidden = false;
+      setAudioGainImmediate(0);
+      bgmAudio
+        .play()
+        .then(() => {
+          rampAudioVolume(0, AUDIO_TARGET_VOL, 0.5);
+          setAudioButtonState(true);
+        })
+        .catch(() => {
+          setAudioButtonState(false);
+        });
+    }
+  });
+
+  window.addEventListener("pagehide", () => {
+    createdBlobUrls.forEach((blobUrl) => {
+      try {
+        URL.revokeObjectURL(blobUrl);
+      } catch (_) {}
+    });
+  });
+})();

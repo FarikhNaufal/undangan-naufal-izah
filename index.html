@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>The Wedding of Naufal &amp; Izah — Sabtu, 27 Maret 2027</title>
+  <meta name="description" content="Cerita perjalanan Naufal &amp; Izah dari SMPN 2 Lamongan hingga bersatu pada Sabtu, 27 Maret 2027 di Deket Wetan 01/03, Lamongan.">
+  <meta property="og:title" content="The Wedding of Naufal &amp; Izah">
+  <meta property="og:description" content="Sabtu, 27 Maret 2027 · 13:00 WIB – Selesai · Deket Wetan 01/03, Lamongan">
+  <meta property="og:image" content="assets/web/01_pembuka_senja.jpg">
+  <meta name="theme-color" content="#161F1A">
+
+  <link rel="preload" as="image" href="assets/web/01_pembuka_senja.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400&family=Caveat:wght@500&family=DM+Sans:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400&family=Caveat:wght@500&family=DM+Sans:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap"></noscript>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <main class="cinema-frame" aria-label="Undangan Cerita Pernikahan Naufal dan Izah">
+
+      <!-- 1. LAYAR PEMBUKA (COVER GATE) -->
+      <section id="coverGate" class="cover-gate" aria-label="Sampul Undangan">
+        <img
+          src="assets/web/01_pembuka_senja.jpg"
+          alt="Lorong pohon rindang bermandikan cahaya senja keemasan"
+          class="cover-bg"
+          fetchpriority="high"
+        >
+        <div class="cover-scrim" aria-hidden="true"></div>
+
+        <div class="cover-content">
+          <div class="cover-top">
+            <p class="cover-subtitle">Sebuah Perjalanan</p>
+            <h1 class="cover-title">Naufal <span>&amp;</span> Izah</h1>
+            <p class="cover-date" data-bind="dateLabel">Sabtu, 27 Maret 2027</p>
+          </div>
+
+          <div class="cover-bottom">
+            <div class="guest-pill">
+              <span class="guest-label">Kepada Yth.</span>
+              <strong id="guestName" class="guest-name">Bapak/Ibu/Saudara/i</strong>
+            </div>
+
+            <div class="cover-cta-slot">
+              <div id="coverLoader" class="cover-loader" role="status" aria-live="polite">
+                <div class="cover-loader-track" aria-hidden="true">
+                  <span id="loaderFill" class="cover-loader-fill"></span>
+                </div>
+                <p class="cover-loader-text">
+                  Menyiapkan cerita · <span id="loaderPercent">0%</span>
+                </p>
+              </div>
+
+              <button id="openStoryBtn" type="button" class="btn-primary is-hidden">
+                Buka Cerita
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PANGGUNG CERITA 9:16 (GSAP / VIDEO) -->
+      <section id="storyStage" class="story-stage" aria-hidden="true" aria-label="Cerita Perjalanan Kami">
+        <!-- Progress bar 7 segmen di atas (bisa diklik untuk lompat adegan) -->
+        <nav class="story-progress" aria-label="Navigasi adegan cerita">
+          <button type="button" class="progress-seg" data-scene="0" aria-label="Adegan 1: Pembuka"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="1" aria-label="Adegan 2: Tahun 2017"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="2" aria-label="Adegan 3: Tahun 2022"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="3" aria-label="Adegan 4: Obrolan Kuliah"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="4" aria-label="Adegan 5: Tahun 2027"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="5" aria-label="Adegan 6: Simpan Tanggal"><span class="progress-fill"></span></button>
+          <button type="button" class="progress-seg" data-scene="6" aria-label="Adegan 7: Penutup"><span class="progress-fill"></span></button>
+        </nav>
+
+        <!-- Zona tap kiri/kanan ala IG & WA Story (tanpa tombol fisik) -->
+        <div class="tap-zones" aria-label="Navigasi sentuh kiri dan kanan">
+          <button id="tapPrevBtn" type="button" class="tap-zone tap-zone--prev" aria-label="Adegan sebelumnya"></button>
+          <button id="tapNextBtn" type="button" class="tap-zone tap-zone--next" aria-label="Adegan berikutnya"></button>
+        </div>
+
+        <!-- Layer GSAP 7 Scene -->
+        <div id="gsapStage" class="gsap-stage">
+          <!-- Adegan 1: Pembuka -->
+          <article class="scene" data-scene="0">
+            <img data-src="assets/web/01_pembuka_senja.jpg" alt="Pembuka cerita Naufal dan Izah di lorong pohon senja" class="scene-img" decoding="async">
+            <div class="wash-center" aria-hidden="true"></div>
+            <div class="scene-overlay scene-overlay--center">
+              <p class="story-kicker">The Journey of</p>
+              <h2 class="story-display">Naufal <span>&amp;</span> Izah</h2>
+            </div>
+          </article>
+
+          <!-- Adegan 2: Masa Sekolah 2017 -->
+          <article class="scene" data-scene="1">
+            <img data-src="assets/web/02_masa_smp_2017.jpg" alt="Masa sekolah di SMPN 2 Lamongan tahun 2017" class="scene-img is-hidden" decoding="async">
+            <div class="wash-top" aria-hidden="true"></div>
+            <div class="scene-overlay scene-overlay--editorial slot-clip-2">
+              <p class="sub-accent">Masa Sekolah, 2017</p>
+              <p class="narrative-copy">
+                Berawal dari satu <span class="keep-together">ruang yang sama—</span> <em>hanya sebatas kenal</em>, tanpa banyak cerita.
+              </p>
+            </div>
+          </article>
+
+          <!-- Adegan 3: Jembatan Waktu 2017 -> 2022 -->
+          <article class="scene" data-scene="2">
+            <img data-src="assets/web/03_langit_pesawat_kertas.jpg" alt="Pesawat kertas melintasi langit senja" class="scene-img" decoding="async">
+            <div class="wash-lower-sky" aria-hidden="true"></div>
+            <div class="scene-overlay scene-overlay--editorial slot-below-plane">
+              <p class="sub-accent">2017 · 2022</p>
+              <p class="narrative-copy">
+                Lima tahun berlalu di jalan masing-masing, hingga <em>sebuah sapaan di 2022</em> membawa kami kembali.
+              </p>
+            </div>
+          </article>
+
+          <!-- Adegan 4: Zaman Kuliah 2022 -->
+          <article class="scene" data-scene="3">
+            <img data-src="assets/web/04_kuliah_2022_kafe.jpg" alt="Pertemuan kembali di kafe tahun 2022" class="scene-img is-hidden" decoding="async">
+            <div class="wash-top" aria-hidden="true"></div>
+            <div class="scene-overlay scene-overlay--editorial slot-clip-4">
+              <p class="sub-accent">Masa Kuliah, 2022</p>
+              <p class="narrative-copy">
+                Dari obrolan singkat, pelan-pelan kami menemukan <em>kenyamanan yang sama</em>.
+              </p>
+            </div>
+          </article>
+
+          <!-- Adegan 5: Pengantin 2027 di Jalur Taman & Gerbang Bunga + Zoom Mempelai -->
+          <article class="scene" data-scene="4">
+            <img data-src="assets/web/05_pengantin_2027.jpg" alt="Naufal dan Izah dalam busana pengantin berjalan bergandengan di jalur batu taman berumput hijau" class="scene-img is-hidden" decoding="async">
+            <div class="wash-top" aria-hidden="true"></div>
+            <div class="scene-overlay scene-overlay--editorial slot-clip-5 clip5-story">
+              <p class="sub-accent">2017 · 2022 · 2027</p>
+              <p class="narrative-copy">
+                Dimulai di 2017, dipertemukan lagi di 2022, dan <em>dipersatukan di 2027</em>.
+              </p>
+            </div>
+            <div class="scene-overlay clip5-portrait clip5-portrait--groom">
+              <p class="portrait-kicker">Mempelai Pria</p>
+              <h2 class="portrait-fullname" data-bind="groomFull">Muhammad Farikh Naufal Tajuddin</h2>
+              <div class="portrait-rule" aria-hidden="true"></div>
+              <p class="portrait-relation" data-bind="groomRelation">Putra dari</p>
+              <p class="portrait-parents">
+                <span data-bind="groomFather">Bapak ...</span> &amp;<br>
+                <span data-bind="groomMother">Ibu ...</span>
+              </p>
+            </div>
+            <div class="scene-overlay clip5-portrait clip5-portrait--bride">
+              <p class="portrait-kicker">Mempelai Wanita</p>
+              <h2 class="portrait-fullname" data-bind="brideFull">Izah Maya Zabrina</h2>
+              <div class="portrait-rule" aria-hidden="true"></div>
+              <p class="portrait-relation" data-bind="brideRelation">Putri dari</p>
+              <p class="portrait-parents">
+                <span data-bind="brideFather">Bapak ...</span> &amp;<br>
+                <span data-bind="brideMother">Ibu ...</span>
+              </p>
+            </div>
+          </article>
+
+          <!-- Adegan 6: Amplop Putih di Pohon Rindang (Kartu Keluar dari Amplop) -->
+          <article class="scene" data-scene="5">
+            <img data-src="assets/web/06_amplop_pohon.jpg" alt="Amplop undangan di antara dahan pohon rindang" class="scene-img is-hidden" decoding="async">
+            <div class="envelope-slot" aria-label="Detail waktu dan lokasi">
+              <div class="envelope-letter">
+                <p class="env-kicker">Save the Date</p>
+                <div class="env-rule" aria-hidden="true"></div>
+                <p class="env-date" data-bind="dateLabel">Sabtu, 27 Maret 2027</p>
+                <p class="env-time" data-bind="timeLabel">13:00 WIB – Selesai</p>
+                <p class="env-place" data-bind="locationLabel">Deket Wetan 01/03, Lamongan</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Adegan 7: Penutup Senja, QS. Ar-Rum: 21 & Judul Akhir -->
+          <article class="scene" data-scene="6">
+            <img data-src="assets/web/07_penutup_senja.jpg" alt="Langit senja keemasan di atas puncak gerbang taman pernikahan" class="scene-img" decoding="async">
+            <div class="wash-sky" aria-hidden="true"></div>
+            <div class="scene-overlay slot-finale-sky">
+              <div class="finale-phase finale-phase-1">
+                <p class="narrative-copy">
+                  Dengan segala kerendahan hati,<br>
+                  kami mengundang Bapak/Ibu/Saudara/i<br>
+                  untuk hadir dan berbagi kebahagiaan.
+                </p>
+                <p class="story-signoff">Sampai Jumpa</p>
+              </div>
+
+              <div class="finale-phase finale-phase-2">
+                <p class="arabic-verse" dir="rtl" lang="ar">
+                  وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِي ذَٰلِكَ لَآيَاتٍ لِّقَوْمٍ يَتَفَكَّرُونَ
+                </p>
+                <p class="verse-translation">
+                  “Dan di antara tanda-tanda (kebesaran)-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu cenderung dan merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.”
+                </p>
+                <p class="verse-ref">QS. Ar-Rum: 21</p>
+              </div>
+
+              <div class="finale-phase finale-phase-3">
+                <p class="ending-kicker">The Wedding of</p>
+                <h2 class="ending-names">Naufal <span>&amp;</span> Izah</h2>
+                <p class="finale-date" data-bind="dateLabel">Sabtu, 27 Maret 2027</p>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Video player siap pakai saat storyMode diubah ke "video" -->
+        <video
+          id="storyVideo"
+          class="story-video is-hidden"
+          playsinline
+          preload="auto"
+          poster="assets/web/01_pembuka_senja.jpg"
+        ></video>
+
+        <!-- Partikel halus daun gugur & debu cahaya senja -->
+        <canvas id="particleCanvas" class="particle-canvas" aria-hidden="true"></canvas>
+
+        <!-- Audio latar -->
+        <audio id="bgmAudio" loop preload="none"></audio>
+
+        <!-- Kontrol ikon bulat minimalis di bawah panggung cerita -->
+        <div class="stage-controls">
+          <button id="togglePlayBtn" type="button" class="icon-btn" aria-label="Jeda cerita" title="Jeda">
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="9" y1="6" x2="9" y2="18"></line>
+              <line x1="15" y1="6" x2="15" y2="18"></line>
+            </svg>
+            <svg class="icon-play is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="7 5 19 12 7 19 7 5"></polygon>
+            </svg>
+          </button>
+
+          <button id="audioBtn" type="button" class="icon-btn is-hidden" aria-label="Musik latar" title="Musik">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+              <path d="M18.5 6a9 9 0 0 1 0 12"></path>
+            </svg>
+            <svg class="icon-sound-off is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="22" y1="9" x2="16" y2="15"></line>
+              <line x1="16" y1="9" x2="22" y2="15"></line>
+            </svg>
+          </button>
+
+          <button id="openDetailsBtn" type="button" class="icon-btn icon-btn--accent" aria-label="Detail acara dan lokasi" title="Detail Acara">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. PENUTUP FRAMELESS DI ATAS LATAR SENJA KLIP 7 (LANGSUNG NAMA LENGKAP) -->
+      <section id="detailsSheet" class="details-sheet is-hidden" aria-label="Detail Waktu dan Lokasi Undangan">
+        <img data-src="assets/web/07_penutup_senja.jpg" alt="" class="ending-bg" aria-hidden="true">
+        <div class="wash-sky" aria-hidden="true"></div>
+
+        <div class="slot-ending-sky">
+          <p class="ending-kicker">The Wedding of</p>
+          <h2 class="ending-names ending-names--full">
+            <span class="full-line" data-bind="groomFull">Muhammad Farikh Naufal Tajuddin</span>
+            <span class="full-amp" aria-hidden="true">&amp;</span>
+            <span class="full-line" data-bind="brideFull">Izah Maya Zabrina</span>
+          </h2>
+
+          <div class="hairline-divider" aria-hidden="true"></div>
+
+          <p class="ending-meta">
+            <strong data-bind="dateLabel">Sabtu, 27 Maret 2027</strong><br>
+            <span data-bind="timeLabel">13:00 WIB – Selesai</span><br>
+            <span data-bind="locationLabel">Deket Wetan 01/03, Lamongan</span>
+          </p>
+
+          <div class="ending-buttons">
+            <a
+              id="mapsLink"
+              href="https://www.google.com/maps?q=-7.116833,112.443139"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cta-primary"
+            >
+              Buka di Google Maps
+            </a>
+          </div>
+        </div>
+
+        <div class="ending-actions">
+          <button id="backToStoryBtn" type="button" class="icon-btn" aria-label="Putar ulang cerita" title="Putar Ulang Cerita">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <polyline points="3 3 3 8 8 8"></polyline>
+            </svg>
+          </button>
+
+          <button id="endingAudioBtn" type="button" class="icon-btn is-hidden" aria-label="Musik latar" title="Musik">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+              <path d="M18.5 6a9 9 0 0 1 0 12"></path>
+            </svg>
+            <svg class="icon-sound-off is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="22" y1="9" x2="16" y2="15"></line>
+              <line x1="16" y1="9" x2="22" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

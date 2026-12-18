@@ -1,0 +1,1031 @@
+:root {
+  --bg-outer: #161F1A;
+  --ink-espresso: #2A1F17;
+  --ink-forest: #1C2922;
+  --ink-soft: #4A3D33;
+  --parchment-sun: #FBF5E8;
+  --mist-cream: #EFE6D2;
+  --amber-light: #D49A3A;
+  --amber-accent: #8C5C14;
+  --sage-leaf: #425B49;
+
+  --font-serif: "Lora", Georgia, serif;
+  --font-hand: "Caveat", cursive;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-arabic: "Amiri", "Traditional Arabic", serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-outer);
+  color: var(--ink-espresso);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+video {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+button,
+a {
+  font-family: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--amber-light);
+  outline-offset: 2px;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* Desktop centers a crisp 9:16 cinema frame; mobile fills edge-to-edge */
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 25%, #24332A 0%, var(--bg-outer) 74%);
+}
+
+.cinema-frame {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--ink-forest);
+}
+
+@media (min-width: 540px) {
+  .app-shell {
+    padding: 18px;
+  }
+
+  .cinema-frame {
+    height: min(820px, calc(100dvh - 36px));
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 9 / 16;
+    border-radius: 22px;
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(251, 245, 232, 0.14);
+  }
+}
+
+/* =========================================================
+   1. COVER GATE (Gaya 3 Storybook Hangat)
+   ========================================================= */
+.cover-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+}
+
+.cover-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.cover-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(22, 31, 26, 0.58) 0%,
+    rgba(22, 31, 26, 0.1) 38%,
+    rgba(22, 31, 26, 0.16) 62%,
+    rgba(22, 31, 26, 0.84) 100%
+  );
+}
+
+.cover-content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(11%, calc(env(safe-area-inset-top) + 64px)) 28px max(38px, calc(env(safe-area-inset-bottom) + 24px));
+  text-align: center;
+  color: var(--parchment-sun);
+}
+
+.cover-subtitle {
+  margin: 0 0 4px;
+  font-family: var(--font-hand);
+  font-weight: 500;
+  font-size: 1.55rem;
+  color: var(--mist-cream);
+  transform: rotate(-1deg);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+.cover-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2.4rem, 8.8vw, 3rem);
+  line-height: 1.08;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+.cover-title span {
+  font-style: italic;
+  color: var(--amber-light);
+}
+
+.cover-date {
+  margin: 10px 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--mist-cream);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.cover-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+
+.guest-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 24px;
+  border-radius: 16px;
+  background: rgba(22, 31, 26, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(251, 245, 232, 0.26);
+}
+
+.guest-label {
+  font-size: 0.76rem;
+  color: var(--mist-cream);
+  opacity: 0.9;
+}
+
+.guest-name {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 500;
+  color: #ffffff;
+}
+
+.cover-cta-slot {
+  min-height: 48px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cover-loader {
+  width: min(220px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+
+.cover-loader-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(251, 245, 232, 0.26);
+  overflow: hidden;
+}
+
+.cover-loader-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--amber-light);
+  box-shadow: 0 0 10px rgba(212, 154, 58, 0.7);
+  transition: width 0.16s ease-out;
+}
+
+.cover-loader-text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--mist-cream);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 30px;
+  border: 0;
+  border-radius: 14px;
+  background-color: var(--amber-light);
+  color: var(--ink-forest);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+  transition: transform 0.18s ease, background-color 0.2s ease;
+}
+
+.btn-primary:hover {
+  background-color: #dfa74a;
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+/* =========================================================
+   2. STORY STAGE (9:16 GSAP / VIDEO)
+   ========================================================= */
+.story-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background: var(--ink-forest);
+}
+
+.story-progress {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 14px;
+  right: 14px;
+  z-index: 25;
+  display: flex;
+  gap: 5px;
+  transition: opacity 0.2s ease;
+}
+
+.progress-seg {
+  position: relative;
+  flex: 1 1 0;
+  appearance: none;
+  border: 0;
+  padding: 6px 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.progress-seg::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(251, 245, 232, 0.36);
+}
+
+.progress-fill {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--parchment-sun);
+  box-shadow: 0 0 8px rgba(251, 245, 232, 0.72);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+/* IG/WA Story invisible left/right tap zones */
+.tap-zones {
+  position: absolute;
+  top: 52px;
+  bottom: 78px;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+}
+
+.tap-zone {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tap-zone:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.tap-zone--prev {
+  flex: 0 0 32%;
+}
+
+.tap-zone--next {
+  flex: 1;
+}
+
+.gsap-stage,
+.story-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gsap-stage {
+  z-index: 1;
+}
+
+.story-video {
+  object-fit: cover;
+  z-index: 5;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+}
+
+.scene-img,
+.scene-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transform-origin: center center;
+  z-index: 1;
+}
+
+.scene-img {
+  will-change: transform;
+}
+
+.scene[data-scene="4"] .scene-img,
+.scene[data-scene="4"] .scene-video {
+  top: -20%;
+  left: -20%;
+  right: auto;
+  bottom: auto;
+  width: 140%;
+  height: 140%;
+  transform: scale(0.7143);
+  will-change: transform;
+}
+
+/* Edge-less atmospheric washes (zero visible box edges) */
+.wash-center {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, rgba(22, 31, 26, 0.30) 0%, rgba(22, 31, 26, 0.44) 100%);
+}
+
+.wash-top {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(251, 245, 232, 0.56) 0%,
+    rgba(251, 245, 232, 0.72) 16%,
+    rgba(251, 245, 232, 0.44) 32%,
+    rgba(251, 245, 232, 0) 52%
+  );
+}
+
+/* Clip 2: pangkas kabut terang agar tidak silau, tambah vignette gelap tipis & kontras halus */
+.scene[data-scene="1"] .scene-img,
+.scene[data-scene="1"] .scene-video {
+  filter: brightness(0.92) contrast(1.06) saturate(1.03);
+}
+
+.scene[data-scene="1"] .wash-top {
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(251, 245, 232, 0.22) 0%,
+      rgba(251, 245, 232, 0.26) 14%,
+      rgba(251, 245, 232, 0.12) 28%,
+      rgba(251, 245, 232, 0) 42%
+    ),
+    radial-gradient(
+      circle at 50% 44%,
+      rgba(22, 31, 26, 0.08) 0%,
+      rgba(22, 31, 26, 0.24) 100%
+    );
+}
+
+.wash-lower-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(251, 245, 232, 0) 0%,
+    rgba(251, 245, 232, 0) 42%,
+    rgba(251, 245, 232, 0.60) 56%,
+    rgba(251, 245, 232, 0.56) 68%,
+    rgba(251, 245, 232, 0) 83%
+  );
+}
+
+.wash-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(251, 245, 232, 0.16) 0%,
+    rgba(251, 245, 232, 0.56) 24%,
+    rgba(251, 245, 232, 0.60) 48%,
+    rgba(251, 245, 232, 0.18) 68%,
+    rgba(251, 245, 232, 0) 80%
+  );
+}
+
+.scene-overlay {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  z-index: 4;
+  text-align: center;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.scene-overlay--center {
+  inset: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px 14%;
+}
+
+.slot-top-sky {
+  top: max(11%, calc(env(safe-area-inset-top) + 66px));
+}
+
+.slot-clip-2 {
+  top: max(10.5%, calc(env(safe-area-inset-top) + 64px));
+}
+
+.slot-below-plane {
+  top: 54.5%;
+}
+
+.slot-clip-4 {
+  top: max(13.5%, calc(env(safe-area-inset-top) + 84px));
+}
+
+.slot-clip-5 {
+  top: max(11.5%, calc(env(safe-area-inset-top) + 70px));
+}
+
+.slot-finale-sky {
+  top: 18%;
+  bottom: 30%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Opening Title (Clip 1) */
+.story-kicker {
+  margin: 0 0 2px;
+  font-family: var(--font-hand);
+  font-weight: 500;
+  font-size: 1.7rem;
+  color: var(--mist-cream);
+  transform: rotate(-1deg);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
+}
+
+.story-display {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2.45rem, 8.8vw, 3.05rem);
+  line-height: 1.08;
+  color: #ffffff;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.68);
+}
+
+.story-display span {
+  font-style: italic;
+  color: var(--amber-light);
+}
+
+/* Box-free Surat Hangat Captions (Clips 2, 3, 4, 5 & Finale) */
+.sub-accent {
+  margin: 0 0 4px;
+  font-family: var(--font-hand);
+  font-size: clamp(1.38rem, 4.7vw, 1.54rem);
+  font-weight: 500;
+  color: #8F5A12;
+  transform: rotate(-1deg);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96), 0 0 22px rgba(253, 248, 238, 0.72);
+}
+
+.narrative-copy {
+  margin: 0 auto;
+  max-width: 31ch;
+  font-family: var(--font-serif);
+  font-size: clamp(1.0rem, 3.7vw, 1.13rem);
+  font-weight: 400;
+  line-height: 1.64;
+  letter-spacing: 0;
+  text-wrap: balance;
+  color: var(--ink-espresso);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96), 0 0 24px rgba(253, 248, 238, 0.78);
+}
+
+.narrative-copy em {
+  font-style: italic;
+  font-weight: 500;
+  color: #6B420D;
+}
+
+.keep-together {
+  white-space: nowrap;
+}
+
+/* Rata Kiri Editorial alignment (Clips 2, 3, 4, 5) */
+.scene-overlay--editorial {
+  left: 28px;
+  right: 28px;
+  text-align: left;
+  padding-left: 14px;
+  border-left: 2px solid rgba(143, 90, 18, 0.44);
+}
+
+.scene-overlay--editorial .sub-accent {
+  transform: rotate(-1deg);
+  transform-origin: left center;
+  margin-bottom: 4px;
+}
+
+.scene-overlay--editorial .narrative-copy {
+  margin: 0;
+  max-width: 27ch;
+  text-wrap: pretty;
+}
+
+/* Clip 5: Gaya A Portrait Tengah (Mempelai Pria & Mempelai Wanita) */
+.clip5-portrait {
+  top: max(9%, calc(env(safe-area-inset-top) + 46px));
+  left: 24px;
+  right: 24px;
+  padding: 4px 6px;
+  text-align: center;
+  contain: layout style;
+  backface-visibility: hidden;
+}
+
+.portrait-kicker {
+  margin: 0 0 3px;
+  font-family: var(--font-hand);
+  font-weight: 500;
+  font-size: clamp(1.36rem, 4.8vw, 1.56rem);
+  line-height: 1.1;
+  color: #8F5A12;
+  transform: rotate(-1deg);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96);
+}
+
+.portrait-fullname {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.34rem, 5.1vw, 1.62rem);
+  line-height: 1.24;
+  text-wrap: balance;
+  color: var(--ink-forest);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96);
+}
+
+.portrait-rule {
+  width: 42px;
+  height: 1px;
+  margin: 10px auto 9px;
+  background: rgba(143, 90, 18, 0.42);
+}
+
+.portrait-relation {
+  margin: 0 0 2px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(0.84rem, 3vw, 0.92rem);
+  color: #8F5A12;
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96);
+}
+
+.portrait-parents {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(0.88rem, 3.2vw, 0.96rem);
+  line-height: 1.48;
+  text-wrap: balance;
+  color: var(--ink-soft);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.96);
+}
+
+/* Clip 6: Rising paper letter masked cleanly inside the envelope pocket */
+.envelope-slot {
+  position: absolute;
+  top: 24%;
+  height: 43%;
+  left: 19%;
+  right: 19%;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.envelope-letter {
+  width: 100%;
+  padding: 18px 14px 16px;
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(180deg, #FCF8EE 0%, #F4EBD7 100%);
+  border: 1px solid rgba(140, 92, 20, 0.3);
+  box-shadow: 0 12px 28px rgba(27, 39, 32, 0.24), inset 0 0 0 4px rgba(255, 255, 255, 0.48);
+  text-align: center;
+  color: var(--ink-espresso);
+}
+
+.env-kicker {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 500;
+  font-size: 1.35rem;
+  color: var(--amber-accent);
+}
+
+.env-rule {
+  width: 44px;
+  height: 1px;
+  margin: 5px auto 8px;
+  background: rgba(140, 92, 20, 0.35);
+}
+
+.env-date {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.12rem, 4vw, 1.26rem);
+  line-height: 1.2;
+  color: var(--ink-forest);
+}
+
+.env-time {
+  margin: 6px 0 4px;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--sage-leaf);
+}
+
+.env-place {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--ink-soft);
+}
+
+/* Clip 7: 3 sequential phases floating cleanly in golden sky (zero box edges) */
+.finale-phase {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.story-signoff {
+  margin: 12px 0 0;
+  font-family: var(--font-hand);
+  font-size: 1.85rem;
+  font-weight: 500;
+  color: var(--amber-accent);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.88);
+}
+
+.arabic-verse {
+  margin: 0 0 14px;
+  font-family: var(--font-arabic);
+  font-size: clamp(1.18rem, 4.3vw, 1.36rem);
+  line-height: 1.92;
+  color: var(--ink-forest);
+  text-shadow: 0 1px 12px rgba(253, 248, 238, 0.96), 0 0 22px rgba(253, 248, 238, 0.72);
+}
+
+.verse-translation {
+  margin: 0 auto;
+  max-width: 31ch;
+  font-family: var(--font-serif);
+  font-size: clamp(0.92rem, 3.4vw, 1.02rem);
+  line-height: 1.66;
+  color: var(--ink-espresso);
+  text-shadow: 0 1px 12px rgba(253, 248, 238, 0.96), 0 0 22px rgba(253, 248, 238, 0.72);
+}
+
+.verse-ref {
+  margin: 14px 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--amber-accent);
+}
+
+.finale-date {
+  margin: 8px 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--sage-leaf);
+}
+
+/* Particle canvas */
+.particle-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* Bottom controls (sleek circular SVG icons) */
+.stage-controls {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  transition: opacity 0.2s ease;
+}
+
+.story-stage.is-holding .story-progress,
+.story-stage.is-holding .stage-controls {
+  opacity: 0.3;
+}
+
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(251, 245, 232, 0.36);
+  background: rgba(22, 31, 26, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--parchment-sun);
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.2s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(22, 31, 26, 0.78);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.icon-btn--accent {
+  background: rgba(251, 245, 232, 0.92);
+  color: var(--ink-forest);
+  border-color: rgba(251, 245, 232, 0.96);
+  box-shadow: 0 6px 18px rgba(22, 31, 26, 0.22);
+}
+
+.icon-btn--accent:hover {
+  background: #ffffff;
+}
+
+/* =========================================================
+   3. FRAMELESS POST-STORY ENDING OVER CLIP 7 SUNSET (Gaya 3)
+   ========================================================= */
+.details-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background-color: var(--ink-forest);
+}
+
+.ending-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.slot-ending-sky {
+  position: absolute;
+  top: 14%;
+  bottom: 26%;
+  left: 26px;
+  right: 26px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ending-kicker {
+  margin: 0 0 2px;
+  font-family: var(--font-hand);
+  font-size: 1.52rem;
+  font-weight: 500;
+  color: var(--amber-accent);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.9);
+}
+
+.ending-names {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 8.2vw, 2.7rem);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--ink-forest);
+  text-shadow: 0 2px 16px rgba(253, 248, 238, 0.95);
+}
+
+.ending-names > span:not(.full-line) {
+  font-style: italic;
+  color: var(--amber-accent);
+}
+
+.ending-names--full {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.ending-names .full-line {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 400;
+  font-size: clamp(1.32rem, 5vw, 1.56rem);
+  line-height: 1.24;
+  color: var(--ink-forest);
+  text-shadow: 0 2px 14px rgba(253, 248, 238, 0.95);
+}
+
+.full-amp {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.3rem;
+  line-height: 1.1;
+  color: var(--amber-accent);
+  margin: 2px 0;
+}
+
+.hairline-divider {
+  width: 56px;
+  height: 1px;
+  margin: 16px auto;
+  background: rgba(42, 31, 23, 0.25);
+}
+
+.ending-meta {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 0.98rem;
+  line-height: 1.62;
+  color: var(--ink-forest);
+  text-shadow: 0 1px 10px rgba(253, 248, 238, 0.92);
+}
+
+.ending-meta strong {
+  font-weight: 600;
+}
+
+.ending-buttons {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(240px, 100%);
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--sage-leaf);
+  color: var(--parchment-sun);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(42, 31, 23, 0.18);
+  transition: transform 0.18s ease, background-color 0.2s ease;
+}
+
+.cta-primary:hover {
+  background: #364b3c;
+}
+
+.cta-primary:active {
+  transform: scale(0.98);
+}
+
+.ending-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .particle-canvas {
+    display: none;
+  }
+}

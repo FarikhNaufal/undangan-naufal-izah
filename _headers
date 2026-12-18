@@ -1,0 +1,14 @@
+/assets/web/*
+  Cache-Control: public, max-age=2592000
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/config.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/app.js
+  Cache-Control: public, max-age=300
+
+/style.css
+  Cache-Control: public, max-age=300
