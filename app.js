@@ -1,6 +1,6 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [12.7, 7.8, 8.0, 17.5, 5.75];
+  const DEFAULT_DURATIONS = [14.6, 7.8, 8.0, 17.5, 5.75];
   const STATIC_SCENE1_DURATION = 5.8;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -67,9 +67,10 @@
   let sceneVideoOrigin = [];
 
   function recomputeTimelineMetrics() {
-    SCENE_DURATIONS = activeEntries.map((e, idx) =>
-      e.origIdx === 0 && !sceneHasVideo[idx] ? STATIC_SCENE1_DURATION : e.duration
-    );
+    SCENE_DURATIONS = activeEntries.map((e, idx) => {
+      const has25dStage = Boolean(e.sceneEl && e.sceneEl.querySelector(".s1-stage"));
+      return e.origIdx === 0 && !sceneHasVideo[idx] && !has25dStage ? STATIC_SCENE1_DURATION : e.duration;
+    });
     SCENE_STARTS = SCENE_DURATIONS.reduce((acc, dur, idx) => {
       acc.push(idx === 0 ? 0 : acc[idx - 1] + SCENE_DURATIONS[idx - 1]);
       return acc;
@@ -160,6 +161,7 @@
   const sceneVideos = new Array(SCENE_COUNT).fill(null);
   let scene1IntroVideo = null;
   let scene1IntroRate = 1;
+  let scene0UnlockPending = false;
   const sceneVideoRates = new Array(SCENE_COUNT).fill(1);
   const sceneVideoDelays = new Array(SCENE_COUNT).fill(0);
   const sceneHasVideo = new Array(SCENE_COUNT).fill(false);
@@ -572,6 +574,14 @@
         video.setAttribute("webkit-playsinline", "");
         video.dataset.videoSrc = mediaCfg.video;
         video.addEventListener("playing", () => {
+          if (
+            idx === 0 &&
+            scene1IntroVideo &&
+            sceneVideoDelays[0] > 0 &&
+            (!masterTl || masterTl.time() < 1.0)
+          ) {
+            return;
+          }
           video.classList.add("is-video-ready");
         });
         video.addEventListener("error", () => {
@@ -730,9 +740,14 @@
       if (isVisible) {
         const videoOrigin = sceneVideoOrigin[i] + (sceneVideoDelays[i] || 0);
         if (timelineTime < videoOrigin) {
-          if (!v.paused) v.pause();
-          if (v.readyState >= 1 && v.currentTime > 0.05) {
-            v.currentTime = 0;
+          if (!(i === 0 && scene0UnlockPending)) {
+            if (!v.paused) v.pause();
+            if (v.readyState >= 1 && v.currentTime > 0.05) {
+              v.currentTime = 0;
+            }
+          }
+          if (i === 0 && scene1IntroVideo && timelineTime >= 1.0 && v.readyState >= 2) {
+            v.classList.add("is-video-ready");
           }
           return;
         }
@@ -769,6 +784,9 @@
                 fallbackSceneToImage(i);
               }
             });
+          }
+          if (!v.paused && v.readyState >= 2) {
+            v.classList.add("is-video-ready");
           }
         }
       } else {
@@ -812,8 +830,9 @@
         .querySelectorAll(".scene-overlay, .scene-veil, .wash-top")
         .forEach((el) => el.classList.remove("is-hidden"));
 
-      const img = scene.querySelector(".scene-img");
-      if (img) {
+      const imgs = Array.from(scene.querySelectorAll(".scene-img"));
+      for (let i = 0; i < imgs.length; i += 1) {
+        const img = imgs[i];
         if (!img.getAttribute("src") && img.dataset.src) {
           img.src = img.dataset.src;
         }
@@ -863,7 +882,7 @@
     gsap.set(".scene1-still", { opacity: 1, scale: 1, xPercent: 0, yPercent: 0 });
 
     const cameraMotion = [
-      { from: { scale: 1.04, xPercent: 0, yPercent: 0.4, force3D: true }, to: { scale: 1.0, xPercent: 0, yPercent: -0.4, force3D: true } },
+      { from: { scale: 1.0, xPercent: 0, yPercent: 0, force3D: true }, to: { scale: 1.055, xPercent: 0, yPercent: -0.6, force3D: true } },
       { from: { scale: 1.0, xPercent: 0, yPercent: 0, force3D: true }, to: { scale: 1.015, xPercent: 0, yPercent: -0.2, force3D: true } },
       { from: { scale: 1.01, xPercent: -0.8, yPercent: 0.4, force3D: true }, to: { scale: 1.04, xPercent: 0.8, yPercent: -0.4, force3D: true } },
       { from: { scale: 1.0, xPercent: 0, yPercent: 0, force3D: true }, to: { scale: 1.04, xPercent: 0, yPercent: -0.4, force3D: true } },
@@ -931,11 +950,180 @@
       }
 
       if (origIdx === 0) {
-        // Scene 1 (Hybrid): introVideo (Opsi 1A) atau gentle non-cropping pull-back -> clip_01b.mp4
-        const stillEl = scene1IntroVideo || scene.querySelector(".scene1-still");
+        const s1Stage = scene.querySelector(".s1-stage");
         const introOverlay = scene.querySelector(".scene1-intro");
         const groomName = scene.querySelector(".scene1-name--groom");
         const brideName = scene.querySelector(".scene1-name--bride");
+
+        if (s1Stage && !sceneHasVideo[index]) {
+          // Scene 1 (Full 2.5D Multi-Layer 60fps): 3-plane parallax (bg gapura 1080x1920 + char sprites HD + fg leaves)
+          const k = duration / 14.6;
+          const s1Bg = s1Stage.querySelector(".s1-bg");
+          const s1Chars = s1Stage.querySelector(".s1-chars");
+          const s1Naufal = s1Stage.querySelector(".s1-char--naufal");
+          const s1Izah = s1Stage.querySelector(".s1-char--izah");
+          const s1NaufalSprite = s1Naufal ? s1Naufal.querySelector(".s1-sprite") : null;
+          const s1IzahSprite = s1Izah ? s1Izah.querySelector(".s1-sprite") : null;
+          const s1Fg = s1Stage.querySelector(".s1-fg");
+
+          if (s1Bg) {
+            gsap.set(s1Bg, { opacity: 1, scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true });
+            masterTl.set(s1Bg, { opacity: 1, scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true }, start);
+          }
+          if (s1Chars) {
+            gsap.set(s1Chars, { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true });
+            masterTl.set(s1Chars, { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true }, start);
+          }
+          if (s1Fg) {
+            gsap.set(s1Fg, { opacity: 0, scale: 1.06, xPercent: 0, yPercent: 0, rotation: 0, force3D: true });
+            masterTl.set(s1Fg, { opacity: 0, scale: 1.06, xPercent: 0, yPercent: 0, rotation: 0, force3D: true }, start);
+          }
+
+          if (prefersReducedMotion) {
+            if (s1Naufal) gsap.set(s1Naufal, { opacity: 1, xPercent: 0, yPercent: 0, force3D: true });
+            if (s1Izah) gsap.set(s1Izah, { opacity: 1, xPercent: 0, yPercent: 0, force3D: true });
+            if (s1Fg) gsap.set(s1Fg, { opacity: 0.75, scale: 1.0, force3D: true });
+          } else {
+            if (s1Naufal) {
+              gsap.set(s1Naufal, { opacity: 0, xPercent: -24, yPercent: 2, force3D: true });
+              masterTl.set(s1Naufal, { opacity: 0, xPercent: -24, yPercent: 2, force3D: true }, start);
+            }
+            if (s1Izah) {
+              gsap.set(s1Izah, { opacity: 0, xPercent: 24, yPercent: 2, force3D: true });
+              masterTl.set(s1Izah, { opacity: 0, xPercent: 24, yPercent: 2, force3D: true }, start);
+            }
+
+            // Beat 1A (0.00-1.65s): Satset deep zoom-in ke "SMPN 2 LAMONGAN" + strong foreground leaf sweep
+            // Beat 1A-Hold (1.65-2.15s): 0.50s peak micro-creep hold
+            if (s1Bg) {
+              masterTl.to(s1Bg, { scale: 1.72, xPercent: 2, yPercent: 10, duration: 1.65 * k, ease: "power3.inOut", force3D: true }, start);
+              masterTl.to(s1Bg, { scale: 1.78, xPercent: 2.3, yPercent: 10.5, duration: 0.50 * k, ease: "none", force3D: true }, start + 1.65 * k);
+            }
+            if (s1Fg) {
+              masterTl.to(s1Fg, { opacity: 0.94, duration: 0.50 * k, ease: "power2.out" }, start + 0.05 * k);
+              masterTl.to(s1Fg, { scale: 2.28, xPercent: 18, yPercent: -14, rotation: 1.0, duration: 1.65 * k, ease: "power3.inOut", force3D: true }, start);
+              masterTl.to(s1Fg, { scale: 2.38, xPercent: 20, yPercent: -15, rotation: 1.3, duration: 0.50 * k, ease: "none", force3D: true }, start + 1.65 * k);
+            }
+
+            // Beat 1B (2.15-3.85s): Pull-out dramatis + Naufal & Izah masuk dari sisi berlawanan
+            if (s1Bg) {
+              masterTl.to(s1Bg, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.70 * k, ease: "power3.inOut", force3D: true }, start + 2.15 * k);
+            }
+            if (s1Fg) {
+              masterTl.to(s1Fg, { scale: 1.04, xPercent: 0, yPercent: 0, rotation: -0.4, duration: 1.70 * k, ease: "power3.inOut", force3D: true }, start + 2.15 * k);
+            }
+            if (s1Naufal) {
+              masterTl.to(s1Naufal, { opacity: 1, xPercent: 0, yPercent: 0, duration: 1.25 * k, ease: "power2.out", force3D: true }, start + 2.45 * k);
+            }
+            if (s1Izah) {
+              masterTl.to(s1Izah, { opacity: 1, xPercent: 0, yPercent: 0, duration: 1.25 * k, ease: "power2.out", force3D: true }, start + 2.55 * k);
+            }
+
+            // Subtle breathing micro-motion so characters feel gently alive
+            if (s1NaufalSprite) {
+              masterTl.to(s1NaufalSprite, { y: -3, duration: 2.6 * k, ease: "sine.inOut", force3D: true }, start + 3.9 * k);
+              masterTl.to(s1NaufalSprite, { y: 0, duration: 2.6 * k, ease: "sine.inOut", force3D: true }, start + 6.5 * k);
+              masterTl.to(s1NaufalSprite, { y: -2.5, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 9.1 * k);
+              masterTl.to(s1NaufalSprite, { y: 0, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 11.6 * k);
+            }
+            if (s1IzahSprite) {
+              masterTl.to(s1IzahSprite, { y: -2.5, duration: 2.6 * k, ease: "sine.inOut", force3D: true }, start + 4.2 * k);
+              masterTl.to(s1IzahSprite, { y: 0, duration: 2.6 * k, ease: "sine.inOut", force3D: true }, start + 6.8 * k);
+              masterTl.to(s1IzahSprite, { y: -3, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 9.4 * k);
+              masterTl.to(s1IzahSprite, { y: 0, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 11.9 * k);
+            }
+
+            // Beat 2 (3.85-7.20s): Satset 3-plane parallax swoop-in ke Solo Naufal + living creep
+            if (s1Bg) {
+              masterTl.to(s1Bg, { scale: 1.68, xPercent: 26, yPercent: 5, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
+              masterTl.to(s1Bg, { scale: 1.74, xPercent: 28, yPercent: 5.5, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+            }
+            if (s1Chars) {
+              masterTl.to(s1Chars, { scale: 2.18, xPercent: 45.5, yPercent: 8, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
+              masterTl.to(s1Chars, { scale: 2.26, xPercent: 47.5, yPercent: 9, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+            }
+            if (s1Fg) {
+              masterTl.to(s1Fg, { scale: 2.35, xPercent: 64, yPercent: -12, rotation: 1.2, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
+              masterTl.to(s1Fg, { scale: 2.45, xPercent: 68, yPercent: -13, rotation: 1.8, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+            }
+
+            // Beat 3 (7.20-10.95s): Fluid-head 3-plane horizontal parallax pan ke Solo Izah + living creep
+            if (s1Bg) {
+              masterTl.to(s1Bg, { scale: 1.72, xPercent: -26, yPercent: 6, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
+              masterTl.to(s1Bg, { scale: 1.78, xPercent: -28, yPercent: 6.5, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
+            }
+            if (s1Chars) {
+              masterTl.to(s1Chars, { scale: 2.30, xPercent: -51.5, yPercent: 2, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
+              masterTl.to(s1Chars, { scale: 2.38, xPercent: -53.5, yPercent: 3, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
+            }
+            if (s1Fg) {
+              masterTl.to(s1Fg, { scale: 2.35, xPercent: -60, yPercent: -8, rotation: -1.2, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
+              masterTl.to(s1Fg, { scale: 2.45, xPercent: -64, yPercent: -9, rotation: -1.8, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
+            }
+
+            // Beat 4A (10.95-12.15s): Pull-out ke wide two-shot
+            // Beat 4B (12.15-14.60s): Nafas tenang 1.30s penuh + 1.15s gentle crossfade ke Scene 2
+            if (s1Bg) {
+              masterTl.to(s1Bg, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 10.95 * k);
+              masterTl.to(s1Bg, { scale: 1.045, xPercent: 0, yPercent: -0.5, duration: 2.45 * k, ease: "none", force3D: true }, start + 12.15 * k);
+            }
+            if (s1Chars) {
+              masterTl.to(s1Chars, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 10.95 * k);
+              masterTl.to(s1Chars, { scale: 1.055, xPercent: 0, yPercent: -0.4, duration: 2.45 * k, ease: "none", force3D: true }, start + 12.15 * k);
+            }
+            if (s1Fg) {
+              masterTl.to(s1Fg, { scale: 1.02, xPercent: 0, yPercent: 0, rotation: 0, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 10.95 * k);
+              masterTl.to(s1Fg, { scale: 1.14, xPercent: 0, yPercent: 0, rotation: 0.4, duration: 2.45 * k, ease: "none", force3D: true }, start + 12.15 * k);
+            }
+          }
+
+          if (!sceneHideOverlay[index]) {
+            if (introOverlay) {
+              masterTl.set(introOverlay, { opacity: 0, y: 12, force3D: true }, start);
+              masterTl.fromTo(
+                introOverlay,
+                { opacity: 0, y: 12, force3D: true },
+                { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true },
+                start + 0.25 * k
+              );
+              masterTl.to(
+                introOverlay,
+                { opacity: 0, y: -6, duration: 0.5 * k, ease: "power1.inOut", force3D: true },
+                start + 2.65 * k
+              );
+            }
+            if (groomName) {
+              masterTl.set(groomName, { opacity: 0, y: 10, force3D: true }, start);
+              masterTl.fromTo(
+                groomName,
+                { opacity: 0, y: 10, force3D: true },
+                { opacity: 1, y: 0, duration: 0.55 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 4.70 * k
+              );
+              masterTl.to(
+                groomName,
+                { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
+                start + 6.70 * k
+              );
+            }
+            if (brideName) {
+              masterTl.set(brideName, { opacity: 0, y: 10, force3D: true }, start);
+              masterTl.fromTo(
+                brideName,
+                { opacity: 0, y: 10, force3D: true },
+                { opacity: 1, y: 0, duration: 0.55 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 8.15 * k
+              );
+              masterTl.to(
+                brideName,
+                { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
+                start + 10.40 * k
+              );
+            }
+          }
+        } else {
+        // Scene 1 (Hybrid fallback): introVideo (Opsi 1A) atau gentle non-cropping pull-back -> clip_01b.mp4
+        const stillEl = scene1IntroVideo || scene.querySelector(".scene1-still");
         const vDelay = sceneHasVideo[index] ? (sceneVideoDelays[index] || 2.6) : 0;
 
         if (stillEl) {
@@ -989,8 +1177,8 @@
             masterTl.fromTo(
               introOverlay,
               { opacity: 0, y: 12, force3D: true },
-              { opacity: 1, y: 0, duration: 0.75, ease: "power2.out", force3D: true },
-              start + 0.35
+              { opacity: 1, y: 0, duration: 0.65, ease: "power2.out", force3D: true },
+              start + 0.30
             );
             masterTl.to(
               introOverlay,
@@ -1027,6 +1215,7 @@
               start + vDelay + 7.75 / rate
             );
           }
+        }
         }
       } else if (origIdx === 1) {
         // Scene 2: Ruang Kelas Sepi Hidup (drift kamera halus + sunbeam shimmer + teks kapur masuk & keluar rapi)
@@ -1251,6 +1440,10 @@
         stageControls,
       ].filter(Boolean);
       window.gsap.set(resetTargets, { clearProps: "opacity,y,transform" });
+      const scene1Veil = scenes[0] ? scenes[0].querySelector(".scene-veil--scene1") : null;
+      if (!opts.fromCover && scene1Veil) {
+        window.gsap.set(scene1Veil, { clearProps: "opacity" });
+      }
     }
     detailsSheet.classList.add("is-hidden");
     storyStage.classList.remove("is-hidden", "is-holding");
@@ -1279,6 +1472,9 @@
         pauseAllSceneVideos();
       }
       resetSceneVideoOrigins(-1);
+      if (scene1IntroVideo && sceneVideos[0] && sceneVideoDelays[0] > 0) {
+        sceneVideos[0].classList.remove("is-video-ready");
+      }
       masterTl.play(0);
       syncSceneVideos(0, true);
     }
@@ -1337,10 +1533,11 @@
     }
     const scene = scenes[idx];
     if (scene) {
-      const img = scene.querySelector(".scene-img");
-      if (img && !img.getAttribute("src") && img.dataset.src) {
-        img.src = img.dataset.src;
-      }
+      scene.querySelectorAll(".scene-img").forEach((img) => {
+        if (!img.getAttribute("src") && img.dataset.src) {
+          img.src = img.dataset.src;
+        }
+      });
     }
   }
 
@@ -1356,6 +1553,12 @@
       if (safeIdx !== 0 && !scene1IntroVideo.paused) scene1IntroVideo.pause();
       if (scene1IntroVideo.readyState >= 1 && scene1IntroVideo.currentTime > 0.05) {
         scene1IntroVideo.currentTime = 0;
+      }
+      if (safeIdx === 0 && sceneVideos[0] && sceneVideoDelays[0] > 0) {
+        const v0 = sceneVideos[0];
+        if (!v0.paused) v0.pause();
+        if (v0.readyState >= 1 && v0.currentTime > 0.05) v0.currentTime = 0;
+        v0.classList.remove("is-video-ready");
       }
     }
     sceneVideos.forEach((v, i) => {
@@ -1887,9 +2090,12 @@
 
     const coverSrc = coverBg ? coverBg.getAttribute("src") || "" : "";
     const endingBg = detailsSheet.querySelector(".ending-bg");
-    const activeSceneImgs = scenes
-      .map((scene, idx) => ({ idx, imgEl: scene.querySelector(".scene-img") }))
-      .filter((item) => Boolean(item.imgEl));
+    const activeSceneImgs = [];
+    scenes.forEach((scene, idx) => {
+      scene.querySelectorAll(".scene-img").forEach((imgEl) => {
+        activeSceneImgs.push({ idx, imgEl });
+      });
+    });
     const deferredImgs = [
       ...activeSceneImgs.map((item) => item.imgEl),
       ...(endingBg ? [endingBg] : []),
@@ -1918,8 +2124,7 @@
     scenes.forEach((scene, idx) => {
       const vUrl = (sceneVideos[idx] && sceneVideos[idx].dataset.videoSrc) || "";
       const isCrit = idx < CRITICAL_SCENE_COUNT;
-      const img = scene.querySelector(".scene-img");
-      const iUrl = img ? img.dataset.src || img.getAttribute("src") || "" : "";
+      const sceneImgs = Array.from(scene.querySelectorAll(".scene-img"));
 
       if (idx === 0 && scene1IntroVideo && scene1IntroVideo.dataset.videoSrc) {
         const ivUrl = scene1IntroVideo.dataset.videoSrc;
@@ -1936,7 +2141,9 @@
         }
       }
 
-      if (iUrl) {
+      sceneImgs.forEach((img) => {
+        const iUrl = img ? img.dataset.src || img.getAttribute("src") || "" : "";
+        if (!iUrl) return;
         if (iUrl === coverSrc && !img.getAttribute("src")) {
           img.src = coverSrc;
         }
@@ -1946,7 +2153,7 @@
         } else {
           backgroundImgs.push(img);
         }
-      }
+      });
     });
 
     const criticalUrlList = [...criticalImgUrlList, ...criticalVideoUrlList];
@@ -2389,7 +2596,12 @@
     if (cfg.storyMode !== "video" && scene1IntroVideo) {
       scene1IntroVideo.muted = true;
       scene1IntroVideo.volume = 0;
-      if (scene1IntroVideo.readyState >= 1) scene1IntroVideo.currentTime = 0;
+      if (scene1IntroVideo.readyState >= 2) {
+        scene1IntroVideo.classList.add("is-video-ready");
+      }
+      if (scene1IntroVideo.readyState >= 1 && scene1IntroVideo.currentTime > 0.04) {
+        scene1IntroVideo.currentTime = 0;
+      }
       scene1IntroVideo.play().catch((err) => {
         if (err && err.name === "NotAllowedError") fallbackSceneToImage(0);
       });
@@ -2398,46 +2610,110 @@
       const v0 = sceneVideos[0];
       v0.muted = true;
       v0.volume = 0;
+      if (scene1IntroVideo && sceneVideoDelays[0] > 0) {
+        v0.classList.remove("is-video-ready");
+      }
+      scene0UnlockPending = true;
+      const finishUnlock = () => {
+        scene0UnlockPending = false;
+        if (sceneVideoDelays[0] > 0 && masterTl && masterTl.time() < sceneVideoDelays[0]) {
+          v0.pause();
+          if (v0.readyState >= 1 && v0.currentTime > 0.04) v0.currentTime = 0;
+        }
+      };
       const p = v0.play();
       if (p && typeof p.then === "function") {
-        p.then(() => {
-          if (sceneVideoDelays[0] > 0 && masterTl && masterTl.time() < sceneVideoDelays[0]) {
-            v0.pause();
-            if (v0.readyState >= 1) v0.currentTime = 0;
-          }
-        }).catch((err) => {
+        p.then(finishUnlock, (err) => {
+          finishUnlock();
           if (err && err.name === "NotAllowedError") fallbackSceneToImage(0);
         });
+      } else {
+        finishUnlock();
       }
     }
 
+    // Start timeline & video sync on the exact same frame as cover release
+    playStoryFromStart({ fromCover: true });
+
     if (!prefersReducedMotion && typeof window.gsap !== "undefined") {
+      const coverBgEl = coverGate.querySelector(".cover-bg");
+      const coverLqipEl = coverGate.querySelector(".cover-lqip");
+      const coverScrimEl = coverGate.querySelector(".cover-scrim");
       const coverContent = coverGate.querySelector(".cover-content");
+      const scene1Veil = scenes[0] ? scenes[0].querySelector(".scene-veil--scene1") : null;
+      const bgLayers = [coverBgEl, coverLqipEl].filter(Boolean);
+      const allLayers = [coverGate, coverBgEl, coverLqipEl, coverScrimEl, coverContent].filter(Boolean);
+
+      bgLayers.forEach((el) => el.classList.add("is-exiting"));
+      coverGate.style.backgroundColor = "transparent";
+
+      let bgHidden = false;
+      const hideCoverBgNow = () => {
+        if (bgHidden) return;
+        bgHidden = true;
+        bgLayers.forEach((el) => {
+          el.style.opacity = "0";
+          el.style.visibility = "hidden";
+        });
+      };
+
+      if (scene1IntroVideo && scene1IntroVideo.readyState >= 2) {
+        if (typeof scene1IntroVideo.requestVideoFrameCallback === "function") {
+          scene1IntroVideo.requestVideoFrameCallback(hideCoverBgNow);
+        } else {
+          window.requestAnimationFrame(hideCoverBgNow);
+        }
+        window.setTimeout(hideCoverBgNow, 55);
+      } else if (scene1IntroVideo) {
+        scene1IntroVideo.addEventListener("playing", hideCoverBgNow, { once: true });
+        scene1IntroVideo.addEventListener("loadeddata", hideCoverBgNow, { once: true });
+        window.setTimeout(hideCoverBgNow, 180);
+      } else {
+        window.requestAnimationFrame(hideCoverBgNow);
+        window.setTimeout(hideCoverBgNow, 40);
+      }
+
       if (coverContent) {
         window.gsap.to(coverContent, {
           opacity: 0,
           y: -14,
-          duration: 0.65,
+          duration: 0.42,
           ease: "power2.out",
         });
       }
-      window.gsap.to(coverGate, {
-        opacity: 0,
-        duration: 0.95,
-        ease: "power2.inOut",
-        onComplete: () => {
-          coverGate.classList.add("is-hidden");
-          window.gsap.set(coverGate, { clearProps: "opacity" });
-          if (coverContent) window.gsap.set(coverContent, { clearProps: "opacity,y,transform" });
-        },
-      });
+      if (scene1Veil) {
+        window.gsap.fromTo(
+          scene1Veil,
+          { opacity: 0 },
+          {
+            opacity: 1,
+            duration: 0.44,
+            ease: "power2.out",
+            onComplete: () => {
+              window.gsap.set(scene1Veil, { clearProps: "opacity" });
+            },
+          }
+        );
+      }
+      const finishCoverExit = () => {
+        hideCoverBgNow();
+        coverGate.classList.add("is-hidden");
+        bgLayers.forEach((el) => el.classList.remove("is-exiting"));
+        window.gsap.set(allLayers, { clearProps: "opacity,visibility,y,transform,backgroundColor" });
+      };
+      if (coverScrimEl) {
+        window.gsap.to(coverScrimEl, {
+          opacity: 0,
+          duration: 0.44,
+          ease: "power2.out",
+          onComplete: finishCoverExit,
+        });
+      } else {
+        window.gsap.delayedCall(0.44, finishCoverExit);
+      }
     } else {
       coverGate.classList.add("is-hidden");
     }
-
-    window.requestAnimationFrame(() => {
-      playStoryFromStart({ fromCover: true });
-    });
   }
 
   openStoryBtn.addEventListener("click", openStoryFromCover);

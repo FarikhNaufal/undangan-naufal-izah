@@ -208,7 +208,7 @@ a:focus-visible {
   bottom: -24px;
   left: -24px;
   z-index: 0;
-  background-image: url("data:image/jpeg;base64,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");
+  background-image: url("data:image/jpeg;base64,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");
   background-size: cover;
   background-position: center;
   filter: blur(18px) saturate(1.06);
@@ -238,6 +238,11 @@ a:focus-visible {
   transform: scale(1);
 }
 
+.cover-bg.is-exiting,
+.cover-lqip.is-exiting {
+  transition: none !important;
+}
+
 .cover-scrim {
   position: absolute;
   top: 0;
@@ -247,15 +252,13 @@ a:focus-visible {
   z-index: 2;
   background: linear-gradient(
     to bottom,
-    rgba(246, 250, 253, 0.90) 0%,
-    rgba(246, 250, 253, 0.72) 13%,
-    rgba(246, 250, 253, 0.44) 25%,
-    rgba(246, 250, 253, 0.14) 36%,
-    rgba(246, 250, 253, 0) 44%,
-    rgba(246, 250, 253, 0) 64%,
-    rgba(246, 250, 253, 0.30) 76%,
-    rgba(246, 250, 253, 0.72) 89%,
-    rgba(246, 250, 253, 0.88) 100%
+    rgba(246, 250, 253, 0.68) 0%,
+    rgba(246, 250, 253, 0.48) 11%,
+    rgba(246, 250, 253, 0.22) 22%,
+    rgba(246, 250, 253, 0) 32%,
+    rgba(246, 250, 253, 0) 76%,
+    rgba(246, 250, 253, 0.16) 88%,
+    rgba(246, 250, 253, 0.34) 100%
   );
 }
 
@@ -626,6 +629,99 @@ a:focus-visible {
   visibility: visible;
 }
 
+/* Scene 1 Full 2.5D Multi-Layer Parallax Stage (60fps GPU-composited) */
+.s1-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.s1-stage .s1-bg {
+  z-index: 1;
+  transform-origin: center center;
+  will-change: transform;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.s1-chars {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.s1-char {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.s1-char--naufal {
+  left: 10%;
+  bottom: 13%;
+  width: 38%;
+  height: 52%;
+}
+
+.s1-char--izah {
+  right: 10%;
+  bottom: 14%;
+  width: 35%;
+  height: 46%;
+}
+
+.s1-shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0.4%;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(20, 38, 52, 0.34) 0%,
+    rgba(20, 38, 52, 0.14) 48%,
+    rgba(20, 38, 52, 0) 76%
+  );
+  pointer-events: none;
+}
+
+.s1-sprite {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  z-index: 1;
+  will-change: transform;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.s1-fg {
+  z-index: 3;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
 /* Scene 4 (index 3): 100% hardware video layer so GSAP zoom runs smoothly without 210% texture blit */
 .scene[data-scene="3"] .scene-img,
 .scene[data-scene="3"] .scene-video {
@@ -650,33 +746,30 @@ a:focus-visible {
 .scene-veil--scene1 {
   background: linear-gradient(
     to bottom,
-    rgba(246, 250, 253, 0.78) 0%,
-    rgba(246, 250, 253, 0.58) 11%,
-    rgba(246, 250, 253, 0.33) 21%,
-    rgba(246, 250, 253, 0.11) 30%,
-    rgba(246, 250, 253, 0) 36%
+    rgba(246, 250, 253, 0.52) 0%,
+    rgba(246, 250, 253, 0.36) 9%,
+    rgba(246, 250, 253, 0.16) 19%,
+    rgba(246, 250, 253, 0) 27%
   );
 }
 
 .scene-veil--scene3 {
   background: linear-gradient(
     to bottom,
-    rgba(246, 250, 253, 0.84) 0%,
-    rgba(246, 250, 253, 0.62) 13%,
-    rgba(246, 250, 253, 0.35) 25%,
-    rgba(246, 250, 253, 0.12) 35%,
-    rgba(246, 250, 253, 0) 42%
+    rgba(246, 250, 253, 0.54) 0%,
+    rgba(246, 250, 253, 0.38) 10%,
+    rgba(246, 250, 253, 0.18) 20%,
+    rgba(246, 250, 253, 0) 29%
   );
 }
 
 .scene-veil--scene4 {
   background: linear-gradient(
     to bottom,
-    rgba(246, 250, 253, 0.58) 0%,
-    rgba(246, 250, 253, 0.43) 14%,
-    rgba(246, 250, 253, 0.24) 27%,
-    rgba(246, 250, 253, 0.08) 38%,
-    rgba(246, 250, 253, 0) 45%
+    rgba(246, 250, 253, 0.34) 0%,
+    rgba(246, 250, 253, 0.24) 10%,
+    rgba(246, 250, 253, 0.11) 21%,
+    rgba(246, 250, 253, 0) 31%
   );
 }
 
@@ -719,6 +812,10 @@ a:focus-visible {
 .scene1-name--bride {
   top: 12.2%;
   top: max(12.2%, calc(env(safe-area-inset-top) + 66px));
+}
+
+.scene1-name--bride .solo-name {
+  text-shadow: 0 1px 14px rgba(246, 250, 253, 0.96), 0 0 6px rgba(246, 250, 253, 0.92);
 }
 
 .story-kicker {
@@ -889,6 +986,11 @@ a:focus-visible {
   margin: 0;
   max-width: 27ch;
   text-wrap: pretty;
+}
+
+.slot-clip-3 .sub-accent,
+.slot-clip-3 .narrative-copy {
+  text-shadow: 0 1px 12px rgba(246, 250, 253, 0.92), 0 0 2px rgba(246, 250, 253, 0.95);
 }
 
 .slot-clip-3 .narrative-copy {
@@ -1244,7 +1346,7 @@ a:focus-visible {
   }
 
   .scene[data-scene="0"] .scene-video,
-  .scene[data-scene="0"] .scene-img {
+  .scene[data-scene="0"] .s1-bg {
     object-position: center top;
   }
 

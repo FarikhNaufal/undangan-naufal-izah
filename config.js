@@ -29,7 +29,7 @@ window.WEDDING_CONFIG = {
   // atau "video" (memutar 1 file MP4 penuh di assets/story.mp4)
   storyMode: "gsap",
   videoSrc: "assets/story.mp4",
-  posterSrc: "assets/web/01a_gerbang.jpg?v=f5287a9c",
+  posterSrc: "assets/web/01a_gerbang.jpg?v=d75f2747",
   // Musik latar (mulai dari detik 0:00 saat "Buka Cerita" ditekan,
   // masuk dengan efek fade-in halus, lalu menyala penuh dan loop kembali ke 0:00)
   audioSrc: "assets/web/song.m4a?v=26247d69",
@@ -42,8 +42,8 @@ window.WEDDING_CONFIG = {
   // - `hideOverlay: true`: sembunyikan teks HTML bawaan (jika teks sudah menyatu di video).
   // - `enabled: false`: nonaktifkan sementara sebuah klip.
   sceneMedia: [
-    // Scene 1 (Hybrid): 0-3.9s clip_01a.mp4 (4.50s, native 24fps 1.0x, crossfade 3.65-4.50s) -> 3.9-12.7s clip_01b.mp4 (8.80s, native 24fps 1.0x)
-    { video: "assets/web/clip_01b.mp4?v=7a883290", introVideo: "assets/web/clip_01a.mp4?v=9c062bb5", introPlaybackRate: 1.0, playbackRate: 1.0, duration: 12.7, videoDelay: 3.9, enabled: true },
+    // Scene 1 (Full 2.5D Multi-Layer 60fps): Gapura 1080x1920 + Naufal & Izah HD sprites + foreground parallax leaves (tanpa video)
+    { video: null, introVideo: null, duration: 14.6, enabled: true },
     // Scene 2: Ruang kelas sepi + papan tulis eye-level hidup + sunbeam shimmer
     { video: null, duration: 7.8, enabled: true },
     // Scene 3: Kafe kopi hangat & red velvet 2022 (native 24fps 1.0x)

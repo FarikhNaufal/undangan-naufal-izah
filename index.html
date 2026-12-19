@@ -24,10 +24,10 @@
   <meta name="twitter:image" content="assets/web/og-cover.jpg?v=815c588e">
   <meta name="theme-color" content="#101D28">
 
-  <link rel="preload" as="image" href="assets/web/01a_gerbang.jpg?v=f5287a9c" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/web/01a_gerbang.jpg?v=d75f2747" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/web/fonts/lora-latin.woff2?v=6b102ab3" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/web/fonts/caveat-latin.woff2?v=7a0049db" crossorigin>
-  <link rel="stylesheet" href="style.css?v=5dbea7d4">
+  <link rel="stylesheet" href="style.css?v=8479f4b1">
   <noscript><style>#coverGate,#storyStage{display:none!important;}#detailsSheet.is-hidden{display:block!important;}</style></noscript>
 </head>
 <body>
@@ -38,7 +38,7 @@
       <section id="coverGate" class="cover-gate" aria-label="Sampul Undangan">
         <div class="cover-lqip" aria-hidden="true"></div>
         <img
-          src="assets/web/01a_gerbang.jpg?v=f5287a9c"
+          src="assets/web/01a_gerbang.jpg?v=d75f2747"
           alt="Gerbang SMPN 2 Lamongan di pagi hari berlangit biru cerah"
           class="cover-bg"
           fetchpriority="high"
@@ -98,9 +98,22 @@
 
         <!-- Layer GSAP 5 Scene V2 -->
         <div id="gsapStage" class="gsap-stage">
-          <!-- Scene 1 (Hybrid): Zoom Gapura SMPN 2 Lamongan (GSAP) -> Solo Naufal & Izah Mode Cuek (Video) -->
+          <!-- Scene 1 (Full 2.5D Multi-Layer 60fps): Gapura SMPN 2 Lamongan + Solo Parallax Naufal & Izah -->
           <article class="scene" data-scene="0">
-            <img data-src="assets/web/01a_gerbang.jpg?v=f5287a9c" alt="Gerbang SMPN 2 Lamongan tahun 2017" class="scene-img scene1-still" decoding="async">
+            <div class="s1-stage">
+              <img data-src="assets/web/01a_gerbang.jpg?v=d75f2747" alt="Gerbang SMPN 2 Lamongan tahun 2017" class="scene-img scene1-still s1-bg" decoding="async">
+              <div class="s1-chars" aria-hidden="true">
+                <div class="s1-char s1-char--naufal">
+                  <span class="s1-shadow"></span>
+                  <img data-src="assets/web/01_naufal.png?v=2c846832" alt="" class="scene-img s1-sprite" decoding="async">
+                </div>
+                <div class="s1-char s1-char--izah">
+                  <span class="s1-shadow"></span>
+                  <img data-src="assets/web/01_izah.png?v=b4b6f756" alt="" class="scene-img s1-sprite" decoding="async">
+                </div>
+              </div>
+              <img data-src="assets/web/01_fg_leaves.png?v=6cd306de" alt="" class="scene-img s1-fg" aria-hidden="true" decoding="async">
+            </div>
             <div class="scene-veil scene-veil--scene1" aria-hidden="true"></div>
             <div class="scene-overlay slot-scene1-intro scene1-intro">
               <p class="story-kicker">2017 · Awal Mula</p>
@@ -181,7 +194,7 @@
           class="story-video is-hidden"
           playsinline
           preload="auto"
-          poster="assets/web/01a_gerbang.jpg?v=f5287a9c"
+          poster="assets/web/01a_gerbang.jpg?v=d75f2747"
         ></video>
 
         <!-- Partikel halus debu cahaya siang & daun hijau tipis -->
@@ -284,7 +297,7 @@
   </div>
 
   <script src="assets/web/gsap.min.js?v=28033e44"></script>
-  <script src="config.js?v=bbccc2af"></script>
-  <script src="app.js?v=46fd6a70"></script>
+  <script src="config.js?v=3165fb61"></script>
+  <script src="app.js?v=4803a424"></script>
 </body>
 </html>
