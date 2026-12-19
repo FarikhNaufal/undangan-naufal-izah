@@ -42,15 +42,15 @@ window.WEDDING_CONFIG = {
   // - `hideOverlay: true`: sembunyikan teks HTML bawaan (jika teks sudah menyatu di video).
   // - `enabled: false`: nonaktifkan sementara sebuah klip.
   sceneMedia: [
-    // Scene 1 (Hybrid): 0-4.8s clip_01a.mp4 (4.50s, slow 0.80x) -> 4.8-15.8s clip_01b.mp4 (slow 0.80x, solo Naufal -> Izah)
-    { video: "assets/web/clip_01b.mp4?v=7a883290", introVideo: "assets/web/clip_01a.mp4?v=9c062bb5", introPlaybackRate: 0.80, playbackRate: 0.80, duration: 15.8, videoDelay: 4.8, enabled: true },
+    // Scene 1 (Hybrid): 0-3.9s clip_01a.mp4 (4.50s, native 24fps 1.0x, crossfade 3.65-4.50s) -> 3.9-12.7s clip_01b.mp4 (8.80s, native 24fps 1.0x)
+    { video: "assets/web/clip_01b.mp4?v=7a883290", introVideo: "assets/web/clip_01a.mp4?v=9c062bb5", introPlaybackRate: 1.0, playbackRate: 1.0, duration: 12.7, videoDelay: 3.9, enabled: true },
     // Scene 2: Ruang kelas sepi + papan tulis eye-level hidup + sunbeam shimmer
-    { video: null, duration: 7.0, enabled: true },
-    // Scene 3: Kafe kopi hangat & red velvet 2022 (slow-mo halus 0.80x)
-    { video: "assets/web/clip_03.mp4?v=2de50839", playbackRate: 0.80, duration: 8.5, enabled: true },
+    { video: null, duration: 7.8, enabled: true },
+    // Scene 3: Kafe kopi hangat & red velvet 2022 (native 24fps 1.0x)
+    { video: "assets/web/clip_03.mp4?v=2de50839", playbackRate: 1.0, duration: 8.0, enabled: true },
     // Scene 4: Taman pengantin 2027 (2K 1530x2720 statis hidup + Hero Portrait Zoom 1.66x -> 1.72x)
     { video: null, duration: 17.5, enabled: true },
-    // Scene 5: Pesawat kertas di pohon terbuka (dipotong 5.75s, slow 0.94x -> transisi detail tepat saat rata)
-    { video: "assets/web/clip_05.mp4?v=7ea762c3", playbackRate: 0.94, duration: 5.8, enabled: true },
+    // Scene 5: Pesawat kertas di pohon terbuka (dipotong 5.75s, native 24fps 1.0x -> transisi detail tepat saat rata)
+    { video: "assets/web/clip_05.mp4?v=7ea762c3", playbackRate: 1.0, duration: 5.75, enabled: true },
   ],
 };

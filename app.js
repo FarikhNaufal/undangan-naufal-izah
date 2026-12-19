@@ -1,6 +1,6 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [15.8, 7.0, 8.5, 17.5, 5.8];
+  const DEFAULT_DURATIONS = [12.7, 7.8, 8.0, 17.5, 5.75];
   const STATIC_SCENE1_DURATION = 5.8;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -18,6 +18,7 @@
   const loaderFill = document.getElementById("loaderFill");
   const loaderPercent = document.getElementById("loaderPercent");
   const openStoryBtn = document.getElementById("openStoryBtn");
+  const openLightModeBtn = document.getElementById("openLightModeBtn");
 
   const storyStage = document.getElementById("storyStage");
   const gsapStage = document.getElementById("gsapStage");
@@ -150,6 +151,9 @@
   let audioFadeTimeout = null;
   let assetsReady = false;
   let preloadStarted = false;
+  let lightModeActive = false;
+  let activePreloadAbort = null;
+  let lightModeOfferTimer = null;
   let readyPromise = Promise.resolve();
   const createdBlobUrls = [];
   const lastProgressVals = new Array(SCENE_COUNT).fill(-1);
@@ -567,18 +571,19 @@
         video.setAttribute("playsinline", "");
         video.setAttribute("webkit-playsinline", "");
         video.dataset.videoSrc = mediaCfg.video;
+        video.addEventListener("playing", () => {
+          video.classList.add("is-video-ready");
+        });
         video.addEventListener("error", () => {
           const curSrc = video.getAttribute("src") || "";
           if (!curSrc || curSrc.indexOf("blob:") === 0) return;
           fallbackSceneToImage(idx);
         });
 
+        // Base photo ALWAYS stays visible underneath the video so weak signals never show blank navy
         if (img && img.parentNode) {
+          img.classList.remove("is-hidden");
           img.parentNode.insertBefore(video, img.nextSibling);
-          // Jika videoDelay === 0, sembunyikan gambar statis; jika Hybrid (delay > 0), biarkan .scene1-still tampil dulu
-          if (delay <= 0) {
-            img.classList.add("is-hidden");
-          }
         } else {
           scene.prepend(video);
         }
@@ -599,13 +604,16 @@
           introV.setAttribute("playsinline", "");
           introV.setAttribute("webkit-playsinline", "");
           introV.dataset.videoSrc = mediaCfg.introVideo;
+          const revealIntro = () => introV.classList.add("is-video-ready");
+          introV.addEventListener("loadeddata", revealIntro);
+          introV.addEventListener("playing", revealIntro);
           introV.addEventListener("error", () => {
             const curSrc = introV.getAttribute("src") || "";
             if (!curSrc || curSrc.indexOf("blob:") === 0) return;
             fallbackSceneToImage(idx);
           });
           if (img && img.parentNode) {
-            img.classList.add("is-hidden");
+            img.classList.remove("is-hidden");
             img.parentNode.insertBefore(introV, img.nextSibling);
           } else {
             scene.prepend(introV);
@@ -658,6 +666,14 @@
       lastVideoSyncTs = typeof performance !== "undefined" ? performance.now() : Date.now();
       lastSyncedSceneIdx = -1;
     }
+    // Proactively attach base photos (including photo-only Scene 4) 4s before arrival
+    for (let i = 0; i < SCENE_COUNT; i += 1) {
+      const fStart = DEFAULT_SCENE_FADE_STARTS[i];
+      const sEnd = i < SCENE_COUNT - 1 ? SCENE_STARTS[i + 1] : TOTAL_DURATION;
+      if (timelineTime >= fStart - 4.0 && timelineTime < sEnd) {
+        ensureSceneMediaAttached(i);
+      }
+    }
     if (scene1IntroVideo) {
       scene1IntroVideo.muted = true;
       scene1IntroVideo.volume = 0;
@@ -685,7 +701,11 @@
             scene1IntroVideo.currentTime = localT;
           }
           if (scene1IntroVideo.paused) {
-            scene1IntroVideo.play().catch(() => {});
+            scene1IntroVideo.play().catch((err) => {
+              if (err && err.name === "NotAllowedError") {
+                fallbackSceneToImage(0);
+              }
+            });
           }
         }
       } else {
@@ -744,7 +764,11 @@
             v.currentTime = clamped;
           }
           if (v.paused) {
-            v.play().catch(() => {});
+            v.play().catch((err) => {
+              if (err && err.name === "NotAllowedError") {
+                fallbackSceneToImage(i);
+              }
+            });
           }
         }
       } else {
@@ -785,7 +809,7 @@
       if (!scene) return;
 
       scene
-        .querySelectorAll(".scene-overlay, .wash-top")
+        .querySelectorAll(".scene-overlay, .scene-veil, .wash-top")
         .forEach((el) => el.classList.remove("is-hidden"));
 
       const img = scene.querySelector(".scene-img");
@@ -921,7 +945,7 @@
             if (vDelay > 0) {
               masterTl.to(
                 stillEl,
-                { opacity: 0, duration: 0.95, ease: "power2.inOut" },
+                { opacity: 0, duration: 0.85, ease: "power2.inOut" },
                 start + Math.max(0.2, vDelay - 0.25)
               );
             }
@@ -959,18 +983,18 @@
         if (!sceneHideOverlay[index]) {
           if (introOverlay) {
             const introEnd = sceneHasVideo[index]
-              ? Math.max(2.0, vDelay - 1.1)
+              ? Math.max(2.0, vDelay - 0.9)
               : Math.max(2.8, duration - 1.5);
             masterTl.set(introOverlay, { opacity: 0, y: 12, force3D: true }, start);
             masterTl.fromTo(
               introOverlay,
               { opacity: 0, y: 12, force3D: true },
-              { opacity: 1, y: 0, duration: 1.0, ease: "power2.out", force3D: true },
-              start + 0.45
+              { opacity: 1, y: 0, duration: 0.75, ease: "power2.out", force3D: true },
+              start + 0.35
             );
             masterTl.to(
               introOverlay,
-              { opacity: 0, y: -6, duration: 0.7, ease: "power1.inOut", force3D: true },
+              { opacity: 0, y: -6, duration: 0.55, ease: "power1.inOut", force3D: true },
               start + introEnd
             );
           }
@@ -980,13 +1004,13 @@
             masterTl.fromTo(
               groomName,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.75, ease: "power2.out", force3D: true, immediateRender: false },
-              start + vDelay + 2.0 / rate
+              { opacity: 1, y: 0, duration: 0.55, ease: "power2.out", force3D: true, immediateRender: false },
+              start + vDelay + 1.95 / rate
             );
             masterTl.to(
               groomName,
-              { opacity: 0, y: -6, duration: 0.55, ease: "power1.inOut", force3D: true },
-              start + vDelay + 4.55 / rate
+              { opacity: 0, y: -6, duration: 0.45, ease: "power1.inOut", force3D: true },
+              start + vDelay + 4.45 / rate
             );
           }
           if (brideName && sceneHasVideo[index]) {
@@ -994,12 +1018,12 @@
             masterTl.fromTo(
               brideName,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.75, ease: "power2.out", force3D: true, immediateRender: false },
-              start + vDelay + 5.7 / rate
+              { opacity: 1, y: 0, duration: 0.55, ease: "power2.out", force3D: true, immediateRender: false },
+              start + vDelay + 5.25 / rate
             );
             masterTl.to(
               brideName,
-              { opacity: 0, y: -6, duration: 0.55, ease: "power1.inOut", force3D: true },
+              { opacity: 0, y: -6, duration: 0.45, ease: "power1.inOut", force3D: true },
               start + vDelay + 7.75 / rate
             );
           }
@@ -1013,11 +1037,11 @@
         const chalkCopy = scene.querySelector(".chalk-copy");
 
         if (cam && !prefersReducedMotion && !sceneHasVideo[index]) {
-          gsap.set(cam, { scale: 1.02, xPercent: 1.5, yPercent: 0.8, rotation: 0.01, force3D: true });
+          gsap.set(cam, { scale: 1.01, xPercent: 0.8, yPercent: 0.4, rotation: 0.01, force3D: true });
           masterTl.fromTo(
             cam,
-            { scale: 1.02, xPercent: 1.5, yPercent: 0.8, rotation: 0.01, force3D: true },
-            { scale: 1.11, xPercent: -1.8, yPercent: -1.0, rotation: 0.01, duration: motionDuration, ease: "sine.inOut", force3D: true },
+            { scale: 1.01, xPercent: 0.8, yPercent: 0.4, rotation: 0.01, force3D: true },
+            { scale: 1.055, xPercent: -0.8, yPercent: -0.4, rotation: 0.01, duration: motionDuration, ease: "sine.inOut", force3D: true },
             fadeStart
           );
         }
@@ -1086,7 +1110,7 @@
 
         if (mediaTarget) {
           const wideStartPose = { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
-          const wideAlivePose = { scale: 1.06, xPercent: 0, yPercent: -0.6, rotation: 0.01, force3D: true };
+          const wideAlivePose = { scale: 1.05, xPercent: 0, yPercent: -0.5, rotation: 0.01, force3D: true };
           const groomInPose = { scale: 1.66, xPercent: 26.5, yPercent: 14.5, rotation: 0.01, force3D: true };
           const groomCreepPose = { scale: 1.72, xPercent: 27.0, yPercent: 15.0, rotation: 0.01, force3D: true };
           const brideInPose = { scale: 1.66, xPercent: -27.5, yPercent: 9.5, rotation: 0.01, force3D: true };
@@ -1098,33 +1122,33 @@
           if (!prefersReducedMotion) {
             masterTl.to(
               mediaTarget,
-              { ...wideAlivePose, duration: Math.max(0.5, (start + 3.0 * k) - fadeStart), ease: "none" },
+              { ...wideAlivePose, duration: Math.max(0.5, (start + 2.6 * k) - fadeStart), ease: "none" },
               fadeStart
             );
             masterTl.to(
               mediaTarget,
-              { ...groomInPose, duration: 1.4 * k, ease: "power2.inOut" },
-              start + 3.0 * k
+              { ...groomInPose, duration: 1.3 * k, ease: "power2.inOut" },
+              start + 2.6 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...groomCreepPose, duration: 4.4 * k, ease: "none" },
-              start + 4.4 * k
+              { ...groomCreepPose, duration: 5.0 * k, ease: "none" },
+              start + 3.9 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...brideInPose, duration: 1.6 * k, ease: "power2.inOut" },
-              start + 8.8 * k
+              { ...brideInPose, duration: 1.4 * k, ease: "power2.inOut" },
+              start + 8.9 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...brideCreepPose, duration: 4.4 * k, ease: "none" },
-              start + 10.4 * k
+              { ...brideCreepPose, duration: 5.0 * k, ease: "none" },
+              start + 10.3 * k
             );
             masterTl.to(
               mediaTarget,
-              { ...wideEndPose, duration: 1.4 * k, ease: "power2.inOut" },
-              start + 14.8 * k
+              { ...wideEndPose, duration: 1.3 * k, ease: "power2.inOut" },
+              start + 15.3 * k
             );
           }
         }
@@ -1136,13 +1160,13 @@
             masterTl.fromTo(
               storyOverlay,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.75 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 0.35 * k
+              { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 0.25 * k
             );
             masterTl.to(
               storyOverlay,
               { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
-              start + 2.7 * k
+              start + 2.35 * k
             );
           }
           if (groomCard) {
@@ -1150,13 +1174,13 @@
             masterTl.fromTo(
               groomCard,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.7 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 4.1 * k
+              { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 3.5 * k
             );
             masterTl.to(
               groomCard,
-              { opacity: 0, y: -6, duration: 0.5 * k, ease: "power1.inOut", force3D: true },
-              start + 8.3 * k
+              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
+              start + 8.6 * k
             );
           }
           if (brideCard) {
@@ -1164,13 +1188,13 @@
             masterTl.fromTo(
               brideCard,
               { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.7 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 10.1 * k
+              { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              start + 9.9 * k
             );
             masterTl.to(
               brideCard,
-              { opacity: 0, y: -6, duration: 0.5 * k, ease: "power1.inOut", force3D: true },
-              start + 14.3 * k
+              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
+              start + 15.0 * k
             );
           }
         }
@@ -1314,7 +1338,7 @@
     const scene = scenes[idx];
     if (scene) {
       const img = scene.querySelector(".scene-img");
-      if (img && !img.getAttribute("src") && img.dataset.src && (sceneVideoDelays[idx] > 0 || !img.classList.contains("is-hidden"))) {
+      if (img && !img.getAttribute("src") && img.dataset.src) {
         img.src = img.dataset.src;
       }
     }
@@ -1454,6 +1478,12 @@
   }
 
   function finishPreload() {
+    if (assetsReady) return;
+    if (lightModeOfferTimer) {
+      window.clearTimeout(lightModeOfferTimer);
+      lightModeOfferTimer = null;
+    }
+    if (openLightModeBtn) openLightModeBtn.classList.add("is-hidden");
     setLoaderProgress(100);
     assetsReady = true;
     window.setTimeout(() => {
@@ -1710,7 +1740,15 @@
     const bgAbort = createAbortController();
     const bgTimer = window.setTimeout(() => {
       bgAbort.abort();
-    }, 45000);
+    }, 90000);
+
+    const attachRemainingBgImgs = () => {
+      backgroundImgs.forEach((imgEl) => {
+        if (imgEl && !imgEl.getAttribute("src") && imgEl.dataset.src) {
+          imgEl.src = imgEl.dataset.src;
+        }
+      });
+    };
 
     const imgsByUrl = new Map();
     backgroundImgs.forEach((imgEl) => {
@@ -1803,23 +1841,54 @@
       }
     };
 
-    const clearBgTimer = () => window.clearTimeout(bgTimer);
+    const clearBgTimer = () => {
+      window.clearTimeout(bgTimer);
+      attachRemainingBgImgs();
+    };
     Promise.all(Array.from({ length: concurrency }, () => runBgWorker())).then(
       clearBgTimer,
       clearBgTimer
     );
   }
 
+  function detectSlowFromCover(coverBg, elapsedMs) {
+    if (!coverBg || typeof performance === "undefined" || typeof performance.getEntriesByName !== "function") {
+      return elapsedMs > 2200;
+    }
+    const url = coverBg.currentSrc || coverBg.src || "";
+    const entries = url ? performance.getEntriesByName(url) : [];
+    const entry = entries.length ? entries[entries.length - 1] : null;
+    if (entry && entry.transferSize > 50000 && entry.duration > 0) {
+      const mbps = (entry.transferSize * 8) / (entry.duration * 1000);
+      return mbps < 2.2;
+    }
+    if (entry && entry.transferSize === 0 && entry.duration < 100) {
+      return false;
+    }
+    return elapsedMs > 2200;
+  }
+
   async function preloadHybridAssets() {
-    // Tahap 0: Pastikan gambar sampul awal selesai dimuat & dirender sebelum antrean cerita dimulai
+    // Tahap 0: Pastikan gambar sampul awal selesai dimuat & ukur kecepatan nyata (berfungsi juga di iPhone)
     const coverBg = document.querySelector(".cover-bg");
+    const coverStartTs = typeof performance !== "undefined" ? performance.now() : Date.now();
     await waitCoverReady(coverBg, 4000);
+    const coverElapsedMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - coverStartTs;
     setLoaderProgress(5);
+
+    if (!slowNetworkMode && !lightModeActive && detectSlowFromCover(coverBg, coverElapsedMs)) {
+      lightModeActive = true;
+      for (let i = 0; i < SCENE_COUNT; i += 1) {
+        if (sceneHasVideo[i] || (i === 0 && scene1IntroVideo)) {
+          await fallbackSceneToImage(i);
+        }
+      }
+    }
 
     const coverSrc = coverBg ? coverBg.getAttribute("src") || "" : "";
     const endingBg = detailsSheet.querySelector(".ending-bg");
     const activeSceneImgs = scenes
-      .map((scene, idx) => ({ idx, imgEl: scene.querySelector(".scene-img:not(.is-hidden)") }))
+      .map((scene, idx) => ({ idx, imgEl: scene.querySelector(".scene-img") }))
       .filter((item) => Boolean(item.imgEl));
     const deferredImgs = [
       ...activeSceneImgs.map((item) => item.imgEl),
@@ -1835,11 +1904,12 @@
         .filter((item) => item.videoEl && item.url),
     ];
 
-    // Fase A Kritis: Scene 1 (Hybrid) + Scene 2 (Ruang Kelas) + Font (audio streaming mulai 0:00 agar cepat masuk)
+    // Fase A Kritis: Foto dulu, baru video Scene 1 (audio streaming mulai 0:00 agar cepat masuk)
     const CRITICAL_SCENE_COUNT = Math.min(2, SCENE_COUNT);
-    const preloadAudio = Boolean(cfg.audioSrc && networkProfile === "fast" && AUDIO_START_SEC > 0);
+    const preloadAudio = Boolean(cfg.audioSrc && networkProfile === "fast" && !lightModeActive && AUDIO_START_SEC > 0);
 
-    const criticalUrlList = [];
+    const criticalImgUrlList = [];
+    const criticalVideoUrlList = [];
     const criticalImgs = [];
     const criticalVideos = [];
     const backgroundImgs = [];
@@ -1848,40 +1918,30 @@
     scenes.forEach((scene, idx) => {
       const vUrl = (sceneVideos[idx] && sceneVideos[idx].dataset.videoSrc) || "";
       const isCrit = idx < CRITICAL_SCENE_COUNT;
-      const img = scene.querySelector(".scene-img:not(.is-hidden)");
+      const img = scene.querySelector(".scene-img");
       const iUrl = img ? img.dataset.src || img.getAttribute("src") || "" : "";
 
       if (idx === 0 && scene1IntroVideo && scene1IntroVideo.dataset.videoSrc) {
         const ivUrl = scene1IntroVideo.dataset.videoSrc;
-        criticalUrlList.push(ivUrl);
+        criticalVideoUrlList.push(ivUrl);
         criticalVideos.push({ idx, videoEl: scene1IntroVideo, url: ivUrl });
       }
 
       if (vUrl) {
         if (isCrit) {
-          criticalUrlList.push(vUrl);
+          criticalVideoUrlList.push(vUrl);
           criticalVideos.push({ idx, videoEl: sceneVideos[idx], url: vUrl });
         } else {
           backgroundVideos.push({ idx, videoEl: sceneVideos[idx], url: vUrl });
         }
-        // Jika Scene Hybrid masih menampilkan .scene-img sebelum videoDelay, lampirkan langsung (memakai cache cover jika sama)
-        if (img && iUrl) {
-          if (iUrl === coverSrc && !img.getAttribute("src")) {
-            img.src = coverSrc;
-          }
-          if (isCrit) {
-            if (iUrl !== coverSrc) criticalUrlList.push(iUrl);
-            criticalImgs.push(img);
-          } else {
-            backgroundImgs.push(img);
-          }
-        }
-        return;
       }
 
       if (iUrl) {
+        if (iUrl === coverSrc && !img.getAttribute("src")) {
+          img.src = coverSrc;
+        }
         if (isCrit) {
-          if (iUrl !== coverSrc) criticalUrlList.push(iUrl);
+          if (iUrl !== coverSrc) criticalImgUrlList.push(iUrl);
           criticalImgs.push(img);
         } else {
           backgroundImgs.push(img);
@@ -1889,14 +1949,13 @@
       }
     });
 
+    const criticalUrlList = [...criticalImgUrlList, ...criticalVideoUrlList];
     if (preloadAudio) criticalUrlList.push(cfg.audioSrc);
     const uniqueCriticalUrls = Array.from(new Set(criticalUrlList));
     const criticalUrlSet = new Set(uniqueCriticalUrls);
 
+    // Fase B Latar: SELURUH foto dulu (03_kafe, 04_pengantin, 05a_pesawat, 05b_kertas), baru video
     const bgUrlList = [];
-    backgroundVideos.forEach((item) => {
-      if (!criticalUrlSet.has(item.url)) bgUrlList.push(item.url);
-    });
     backgroundImgs.forEach((imgEl) => {
       const u = imgEl.dataset.src || imgEl.getAttribute("src") || "";
       if (u && u !== coverSrc && !criticalUrlSet.has(u)) bgUrlList.push(u);
@@ -1908,6 +1967,9 @@
       }
       backgroundImgs.push(endingBg);
     }
+    backgroundVideos.forEach((item) => {
+      if (!criticalUrlSet.has(item.url)) bgUrlList.push(item.url);
+    });
     const uniqueBackgroundUrls = Array.from(new Set(bgUrlList));
 
     const critImgUrlSet = new Set(
@@ -2001,9 +2063,16 @@
     };
 
     const globalAbort = createAbortController();
+    activePreloadAbort = globalAbort;
     const globalCeilingTimer = window.setTimeout(() => {
       globalAbort.abort();
-    }, 25000);
+    }, 8000);
+    if (lightModeOfferTimer) window.clearTimeout(lightModeOfferTimer);
+    lightModeOfferTimer = window.setTimeout(() => {
+      if (!assetsReady && openLightModeBtn) {
+        openLightModeBtn.classList.remove("is-hidden");
+      }
+    }, 6000);
 
     try {
       const blobMap = new Map();
@@ -2217,6 +2286,13 @@
   /* -------------------------------------------------------
      9. Wire Events, Deep-Link Hash & Init
      ------------------------------------------------------- */
+  const endingBgEl = detailsSheet.querySelector(".ending-bg");
+  if (endingBgEl) {
+    endingBgEl.addEventListener("error", () => {
+      endingBgEl.classList.add("is-hidden");
+    });
+  }
+
   hydrateConfig();
   initParticles();
 
@@ -2236,6 +2312,12 @@
           : offsetSec;
       videoEl.currentTime = Math.min(offsetSec, maxT);
       videoEl.pause();
+      if (videoEl.readyState >= 2) {
+        videoEl.classList.add("is-video-ready");
+      } else {
+        videoEl.addEventListener("seeked", () => videoEl.classList.add("is-video-ready"), { once: true });
+        videoEl.addEventListener("canplay", () => videoEl.classList.add("is-video-ready"), { once: true });
+      }
     };
     if (videoEl.readyState >= 1) {
       seekOnce();
@@ -2266,7 +2348,7 @@
       detailsSheet.classList.add("is-hidden");
       storyStage.classList.remove("is-hidden");
       storyStage.removeAttribute("aria-hidden");
-      const previewOffsets = [0.9, 2.5, 2.5, 6.5, 0.8];
+      const previewOffsets = [0.9, 2.5, 2.5, 6.2, 0.8];
       const offset = previewOffsets[resolvedOrigIdx] || 2.0;
       const targetTime = Math.min(TOTAL_DURATION - 0.1, SCENE_STARTS[activeIdx] + offset);
       setPlayButtonState(true);
@@ -2298,7 +2380,7 @@
   }
   window.addEventListener("hashchange", applyHashRoute);
 
-  openStoryBtn.addEventListener("click", () => {
+  function openStoryFromCover() {
     storyStage.classList.remove("is-hidden");
     storyStage.removeAttribute("aria-hidden");
     startBackgroundAudio(true);
@@ -2308,7 +2390,9 @@
       scene1IntroVideo.muted = true;
       scene1IntroVideo.volume = 0;
       if (scene1IntroVideo.readyState >= 1) scene1IntroVideo.currentTime = 0;
-      scene1IntroVideo.play().catch(() => {});
+      scene1IntroVideo.play().catch((err) => {
+        if (err && err.name === "NotAllowedError") fallbackSceneToImage(0);
+      });
     }
     if (cfg.storyMode !== "video" && sceneVideos[0]) {
       const v0 = sceneVideos[0];
@@ -2321,7 +2405,9 @@
             v0.pause();
             if (v0.readyState >= 1) v0.currentTime = 0;
           }
-        }).catch(() => {});
+        }).catch((err) => {
+          if (err && err.name === "NotAllowedError") fallbackSceneToImage(0);
+        });
       }
     }
 
@@ -2352,7 +2438,29 @@
     window.requestAnimationFrame(() => {
       playStoryFromStart({ fromCover: true });
     });
-  });
+  }
+
+  openStoryBtn.addEventListener("click", openStoryFromCover);
+
+  if (openLightModeBtn) {
+    openLightModeBtn.addEventListener("click", async () => {
+      lightModeActive = true;
+      openLightModeBtn.classList.add("is-hidden");
+      if (activePreloadAbort) {
+        activePreloadAbort.abort();
+      }
+      for (let i = 0; i < SCENE_COUNT; i += 1) {
+        const v = sceneVideos[i];
+        const introUnready = i === 0 && scene1IntroVideo && scene1IntroVideo.readyState < 2;
+        if ((v && v.readyState < 2) || introUnready) {
+          await fallbackSceneToImage(i);
+        }
+        ensureSceneMediaAttached(i);
+      }
+      finishPreload();
+      openStoryFromCover();
+    });
+  }
 
   // Proteksi media (blokir hold simpan gambar/video, drag, dan sorot teks kecuali alamat acara)
   function isCopyableEventTarget(target) {
