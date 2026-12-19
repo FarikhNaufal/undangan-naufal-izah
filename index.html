@@ -27,7 +27,7 @@
   <link rel="preload" as="image" href="assets/web/01a_gerbang.jpg?v=277b6ca5" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/web/fonts/lora-latin.woff2?v=6b102ab3" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/web/fonts/caveat-latin.woff2?v=7a0049db" crossorigin>
-  <link rel="stylesheet" href="style.css?v=232e2748">
+  <link rel="stylesheet" href="style.css?v=325b5741">
   <noscript><style>#coverGate,#storyStage{display:none!important;}#detailsSheet.is-hidden{display:block!important;}</style></noscript>
 </head>
 <body>
@@ -101,21 +101,23 @@
           <!-- Scene 1 (Full 2.5D Multi-Layer 60fps): Gapura SMPN 2 Lamongan + Solo Parallax Naufal & Izah -->
           <article class="scene" data-scene="0">
             <div class="s1-stage">
-              <img data-src="assets/web/01a_gerbang.jpg?v=277b6ca5" alt="Gerbang SMPN 2 Lamongan tahun 2017" class="scene-img scene1-still s1-bg" decoding="async">
-              <div class="s1-chars" aria-hidden="true">
-                <div class="s1-char s1-char--naufal">
-                  <span class="s1-shadow s1-shadow--cast s1-shadow--naufal-cast"></span>
-                  <span class="s1-shadow s1-shadow--contact s1-shadow--naufal-front"></span>
-                  <span class="s1-shadow s1-shadow--contact s1-shadow--naufal-back"></span>
-                  <img data-src="assets/web/01_naufal.png?v=304d016b" alt="" class="scene-img s1-sprite" decoding="async">
+              <div class="s1-world">
+                <img data-src="assets/web/01a_gerbang.jpg?v=277b6ca5" alt="Gerbang SMPN 2 Lamongan tahun 2017" class="scene-img scene1-still s1-bg" decoding="async">
+                <div class="s1-chars" aria-hidden="true">
+                  <div class="s1-char s1-char--naufal">
+                    <span class="s1-shadow s1-shadow--cast s1-shadow--naufal-cast"></span>
+                    <span class="s1-shadow s1-shadow--contact s1-shadow--naufal-front"></span>
+                    <span class="s1-shadow s1-shadow--contact s1-shadow--naufal-back"></span>
+                    <img data-src="assets/web/01_naufal.png?v=304d016b" alt="" class="scene-img s1-sprite" decoding="async">
+                  </div>
+                  <div class="s1-char s1-char--izah">
+                    <span class="s1-shadow s1-shadow--cast s1-shadow--izah-cast"></span>
+                    <span class="s1-shadow s1-shadow--contact s1-shadow--izah-front"></span>
+                    <img data-src="assets/web/01_izah.png?v=ea3b98f2" alt="" class="scene-img s1-sprite" decoding="async">
+                  </div>
                 </div>
-                <div class="s1-char s1-char--izah">
-                  <span class="s1-shadow s1-shadow--cast s1-shadow--izah-cast"></span>
-                  <span class="s1-shadow s1-shadow--contact s1-shadow--izah-front"></span>
-                  <img data-src="assets/web/01_izah.png?v=ea3b98f2" alt="" class="scene-img s1-sprite" decoding="async">
-                </div>
+                <img data-src="assets/web/01_fg_leaves.png?v=6cd306de" alt="" class="scene-img s1-fg" aria-hidden="true" decoding="async">
               </div>
-              <img data-src="assets/web/01_fg_leaves.png?v=6cd306de" alt="" class="scene-img s1-fg" aria-hidden="true" decoding="async">
             </div>
             <div class="scene-veil scene-veil--scene1" aria-hidden="true"></div>
             <div class="scene-overlay slot-scene1-intro scene1-intro">
@@ -160,7 +162,9 @@
 
           <!-- Scene 4: Pengantin Taman Biru Cerah 2027 (2K Statis Hidup + GSAP Smooth Refocus) -->
           <article class="scene" data-scene="3">
-            <img data-src="assets/web/04_pengantin.jpg?v=ce6d14f2" alt="Naufal dan Izah dalam busana pengantin di taman bunga berlangit biru cerah" class="scene-img" decoding="async">
+            <div class="scene4-world">
+              <img data-src="assets/web/04_pengantin.jpg?v=ce6d14f2" alt="Naufal dan Izah dalam busana pengantin di taman bunga berlangit biru cerah" class="scene-img" decoding="async">
+            </div>
             <div class="scene-veil scene-veil--scene4" aria-hidden="true"></div>
             <div class="scene-overlay slot-clip-4 clip4-story">
               <p class="sub-accent">2027 · Hari Bahagia</p>
@@ -308,6 +312,6 @@
 
   <script src="assets/web/gsap.min.js?v=28033e44"></script>
   <script src="config.js?v=b7789a46"></script>
-  <script src="app.js?v=5b8bada5"></script>
+  <script src="app.js?v=413f24ae"></script>
 </body>
 </html>

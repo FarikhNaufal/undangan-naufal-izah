@@ -219,12 +219,16 @@ a:focus-visible {
 .cover-bg {
   position: absolute;
   top: 0;
-  right: 0;
-  bottom: 0;
   left: 0;
+  right: auto;
+  bottom: auto;
   z-index: 1;
   width: 100%;
   height: 100%;
+  top: calc(-1 * var(--s1-crop-y, 0px));
+  left: calc(-1 * var(--crop-x, 0px));
+  width: var(--world-w, 100%);
+  height: var(--world-h, 100%);
   object-fit: cover;
   object-position: center;
   opacity: 0;
@@ -269,8 +273,8 @@ a:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 96px 28px 38px;
-  padding: max(13.5%, calc(env(safe-area-inset-top) + 74px)) 28px max(38px, calc(env(safe-area-inset-bottom) + 24px));
+  padding: var(--cover-pad-top, 92px) 28px 38px;
+  padding: max(var(--cover-pad-top, 92px), calc(env(safe-area-inset-top) + 28px)) 28px max(38px, calc(env(safe-area-inset-bottom) + 24px));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   text-align: center;
@@ -640,8 +644,23 @@ a:focus-visible {
   z-index: 1;
 }
 
+.s1-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  top: calc(-1 * var(--s1-crop-y, 0px));
+  left: calc(-1 * var(--crop-x, 0px));
+  width: var(--world-w, 100%);
+  height: var(--world-h, 100%);
+  transform-origin: center center;
+}
+
 .s1-stage .s1-bg {
   z-index: 1;
+  width: 100%;
+  height: 100%;
   transform-origin: center center;
   will-change: transform;
   -webkit-backface-visibility: hidden;
@@ -654,6 +673,8 @@ a:focus-visible {
   right: 0;
   bottom: 0;
   left: 0;
+  width: 100%;
+  height: 100%;
   z-index: 2;
   pointer-events: none;
   transform-origin: center center;
@@ -667,14 +688,14 @@ a:focus-visible {
 }
 
 .s1-char--naufal {
-  left: 10%;
+  left: 11%;
   bottom: 13%;
   width: 38%;
   height: 52%;
 }
 
 .s1-char--izah {
-  right: 10%;
+  right: 11%;
   bottom: 14%;
   width: 35%;
   height: 46%;
@@ -785,7 +806,20 @@ a:focus-visible {
   will-change: transform, opacity;
 }
 
-/* Scene 4 (index 3): 100% hardware video layer so GSAP zoom runs smoothly without 210% texture blit */
+/* Scene 4 (index 3): 9:16 world container so zoom framing matches across all aspect ratios */
+.scene4-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  top: calc(-1 * var(--crop-y, 0px));
+  left: calc(-1 * var(--crop-x, 0px));
+  width: var(--world-w, 100%);
+  height: var(--world-h, 100%);
+  transform-origin: center center;
+}
+
 .scene[data-scene="3"] .scene-img,
 .scene[data-scene="3"] .scene-video {
   will-change: transform;
@@ -851,13 +885,13 @@ a:focus-visible {
 
 /* Scene 1 Overlays (2-Beat Intro/Outro + T1 Rule-of-Thirds Neck-Side Editorial Labels) */
 .slot-scene1-intro {
-  top: 17.5%;
-  top: max(17.5%, calc(env(safe-area-inset-top) + 84px));
+  top: var(--s1-intro-top, 96px);
+  top: max(var(--s1-intro-top, 96px), calc(env(safe-area-inset-top) + 46px));
 }
 
 .slot-scene1-outro {
-  top: 18%;
-  top: max(18%, calc(env(safe-area-inset-top) + 86px));
+  top: var(--s1-outro-top, 112px);
+  top: max(var(--s1-outro-top, 112px), calc(env(safe-area-inset-top) + 48px));
 }
 
 .story-lead {
@@ -898,8 +932,8 @@ a:focus-visible {
 }
 
 .scene1-name--groom {
-  top: 40.5%;
-  left: 56%;
+  top: var(--s1-groom-top, 39%);
+  left: var(--s1-groom-left, 58%);
   right: auto;
   text-align: left;
   padding-left: 12px;
@@ -911,8 +945,8 @@ a:focus-visible {
 }
 
 .scene1-name--bride {
-  top: 44%;
-  right: 63%;
+  top: var(--s1-bride-top, 41.5%);
+  right: var(--s1-bride-right, 61%);
   left: auto;
   text-align: right;
   padding-right: 12px;
@@ -939,8 +973,8 @@ a:focus-visible {
   margin: 0;
   font-family: var(--font-hand);
   font-weight: 600;
-  font-size: 2.55rem;
-  font-size: clamp(2.35rem, 8.8vw, 2.9rem);
+  font-size: 38px;
+  font-size: var(--s1-name-size, 38px);
   line-height: 1.02;
   color: #FFFDF7;
   transform: rotate(-1.2deg);
@@ -950,15 +984,17 @@ a:focus-visible {
     0 0 22px rgba(15, 31, 44, 0.42);
 }
 
-/* Scene 2 Living Classroom & Eye-Level Chalkboard Typography (top 26.8%..45.7%, left 0%..48.0%) */
+/* Scene 2 Living Classroom & Eye-Level Chalkboard Typography (locked to 9:16 world coordinates) */
 .scene2-camera {
   position: absolute;
   top: 0;
-  right: 0;
-  bottom: 0;
   left: 0;
   width: 100%;
   height: 100%;
+  top: var(--s2-top, 0px);
+  left: var(--s2-left, 0px);
+  width: var(--world-w, 100%);
+  height: var(--world-h, 100%);
   transform-origin: center center;
   will-change: transform;
 }
@@ -981,27 +1017,30 @@ a:focus-visible {
 }
 
 .slot-chalkboard {
-  left: 3.0%;
+  left: var(--s2-board-left, 3.5%);
   right: auto;
-  width: 43.5%;
-  max-width: 215px;
-  top: 27.2%;
-  height: 18.0%;
+  width: var(--s2-board-w, 41.5%);
+  max-width: none;
+  top: 28.0%;
+  height: 15.8%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   text-align: left;
-  padding: 4px 7px;
-  -webkit-transform: skewY(1deg) translate3d(0, 0, 0);
-  transform: skewY(1deg) translate3d(0, 0, 0);
+  overflow: hidden;
+  padding: var(--s2-board-pad-y, 3px) var(--s2-board-pad-x, 4px);
+  -webkit-transform-origin: left top;
+  transform-origin: left top;
+  -webkit-transform: skewY(1.6deg) translate3d(0, 0, 0);
+  transform: skewY(1.6deg) translate3d(0, 0, 0);
 }
 
 .chalk-kicker {
-  margin: 0 0 3px;
+  margin: 0 0 2px;
   font-family: var(--font-hand);
   font-weight: 600;
-  font-size: 1.32rem;
-  font-size: clamp(1.22rem, 4.5vw, 1.42rem);
+  font-size: 21px;
+  font-size: var(--chalk-kicker-size, 21px);
   line-height: 1.05;
   color: #FCF9EA;
   transform: rotate(-1deg);
@@ -1013,9 +1052,9 @@ a:focus-visible {
   margin: 0;
   font-family: var(--font-hand);
   font-weight: 500;
-  font-size: 1.16rem;
-  font-size: clamp(1.1rem, 4.2vw, 1.28rem);
-  line-height: 1.16;
+  font-size: 17px;
+  font-size: var(--chalk-copy-size, 17px);
+  line-height: 1.15;
   color: rgba(252, 255, 252, 0.98);
   text-shadow: 0 1px 4px rgba(9, 28, 17, 0.55);
 }
@@ -1028,16 +1067,16 @@ a:focus-visible {
 
 /* Editorial Daylight Captions (Scenes 3 & 4) */
 .slot-clip-3 {
-  top: 14.5%;
-  top: max(14.5%, calc(env(safe-area-inset-top) + 72px));
+  top: var(--s3-top, 92px);
+  top: max(var(--s3-top, 92px), calc(env(safe-area-inset-top) + 48px));
 }
 
 .slot-clip-4 {
   left: 24px;
   right: 24px;
   text-align: center;
-  top: 16.5%;
-  top: max(16.5%, calc(env(safe-area-inset-top) + 82px));
+  top: var(--s4-title-top, 112px);
+  top: max(var(--s4-title-top, 112px), calc(env(safe-area-inset-top) + 48px));
 }
 
 .slot-clip-4 .sub-accent {
@@ -1111,18 +1150,20 @@ a:focus-visible {
 
 /* Scene 4: Portrait Tengah (Mempelai Pria & Mempelai Wanita) */
 .clip4-portrait {
-  top: 10.5%;
-  top: max(10.5%, calc(env(safe-area-inset-top) + 56px));
   left: 12px;
   right: 12px;
   padding: 4px 4px;
   text-align: center;
 }
 
-@media (max-height: 680px) {
-  .clip4-portrait {
-    top: 6.8%;
-  }
+.clip4-portrait--groom {
+  top: var(--s4-groom-top, 120px);
+  top: max(var(--s4-groom-top, 120px), calc(env(safe-area-inset-top) + 42px));
+}
+
+.clip4-portrait--bride {
+  top: var(--s4-bride-top, 110px);
+  top: max(var(--s4-bride-top, 110px), calc(env(safe-area-inset-top) + 42px));
 }
 
 .portrait-kicker {
@@ -1486,120 +1527,67 @@ a:focus-visible {
   margin: 0 6px;
 }
 
+/* Compact sky headroom when Scene 4 rose pergola leaves tighter vertical band */
+.cinema-frame.is-compact-sky .portrait-kicker {
+  font-size: 1.24rem;
+  margin-bottom: 1px;
+}
+
+.cinema-frame.is-compact-sky .portrait-fullname {
+  font-size: 1.02rem;
+  line-height: 1.16;
+}
+
+.cinema-frame.is-compact-sky .portrait-rule {
+  margin: 3px auto;
+}
+
+.cinema-frame.is-compact-sky .portrait-relation {
+  font-size: 0.84rem;
+  margin-bottom: 1px;
+}
+
+.cinema-frame.is-compact-sky .portrait-parents {
+  font-size: 0.9rem;
+  line-height: 1.24;
+}
+
+.cinema-frame.is-compact-sky .portrait-parents br {
+  display: none;
+}
+
 /* Short portrait screens (e.g. iPhone SE / 8 Safari 375x553) */
-@media (max-height: 640px) {
-  .cover-bg {
-    object-position: center top;
-  }
+.cinema-frame.is-short-cover .cover-content {
+  padding: 32px 24px 20px;
+  padding: max(var(--cover-pad-top, 32px), calc(env(safe-area-inset-top) + 22px)) 24px max(20px, calc(env(safe-area-inset-bottom) + 14px));
+}
 
-  .cover-content {
-    padding: 32px 24px 20px;
-    padding: max(32px, calc(env(safe-area-inset-top) + 22px)) 24px max(20px, calc(env(safe-area-inset-bottom) + 14px));
-  }
+.cinema-frame.is-short-cover .cover-subtitle {
+  font-size: 1.32rem;
+  margin-bottom: 1px;
+}
 
-  .cover-subtitle {
-    font-size: 1.32rem;
-    margin-bottom: 1px;
-  }
+.cinema-frame.is-short-cover .cover-title {
+  font-size: 2.05rem;
+}
 
-  .cover-title {
-    font-size: 2.05rem;
-  }
+.cinema-frame.is-short-cover .cover-date {
+  margin-top: 4px;
+  font-size: 0.94rem;
+}
 
-  .cover-date {
-    margin-top: 4px;
-    font-size: 0.94rem;
-  }
+.cinema-frame.is-short-cover .ending-stage {
+  bottom: 68px;
+  align-items: flex-start;
+  padding: 28px 14px 8px;
+}
 
-  .scene[data-scene="0"] .scene-video,
-  .scene[data-scene="0"] .s1-bg {
-    object-position: center top;
-  }
+.cinema-frame.is-short-cover .slot-ending-paper {
+  padding: 20px 14px 18px;
+}
 
-  .slot-scene1-intro {
-    top: 14.5%;
-  }
-
-  .slot-scene1-outro {
-    top: 15%;
-  }
-
-  .scene1-name--groom {
-    top: 49%;
-    left: 60%;
-    right: auto;
-    padding-left: 10px;
-  }
-
-  .scene1-name--bride {
-    top: 50.5%;
-    right: 63%;
-    left: auto;
-    padding-right: 10px;
-  }
-
-  .solo-name {
-    font-size: 1.95rem;
-  }
-
-  .slot-clip-3 {
-    top: 12%;
-  }
-
-  .slot-clip-4 {
-    top: 13%;
-  }
-
-  .slot-chalkboard {
-    top: 23.5%;
-    height: 20.5%;
-  }
-
-  .clip4-portrait {
-    top: 4.2%;
-  }
-
-  .portrait-kicker {
-    font-size: 1.24rem;
-    margin-bottom: 1px;
-  }
-
-  .portrait-fullname {
-    font-size: 1.02rem;
-    line-height: 1.16;
-  }
-
-  .portrait-rule {
-    margin: 3px auto;
-  }
-
-  .portrait-relation {
-    font-size: 0.84rem;
-    margin-bottom: 1px;
-  }
-
-  .portrait-parents {
-    font-size: 0.9rem;
-    line-height: 1.24;
-  }
-
-  .portrait-parents br {
-    display: none;
-  }
-
-  .ending-stage {
-    bottom: 68px;
-    align-items: flex-start;
-    padding: 28px 14px 8px;
-  }
-
-  .slot-ending-paper {
-    padding: 20px 14px 18px;
-  }
-
-  .ending-buttons {
-    margin-top: 12px;
-  }
+.cinema-frame.is-short-cover .ending-buttons {
+  margin-top: 12px;
 }
 
 @media (max-height: 540px) {
@@ -1741,10 +1729,6 @@ a:focus-visible {
   .ending-actions .icon-btn {
     width: 38px;
     height: 38px;
-  }
-
-  .clip4-portrait {
-    top: 3.5%;
   }
 
   .portrait-fullname {

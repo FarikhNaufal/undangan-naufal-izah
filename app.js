@@ -4,12 +4,114 @@
   const STATIC_SCENE1_DURATION = 5.8;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function syncViewportHeight() {
-    document.documentElement.style.setProperty("--app-height", `${window.innerHeight}px`);
+  const cinemaFrame = document.querySelector(".cinema-frame");
+
+  function syncViewportLayout() {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--app-height", `${window.innerHeight}px`);
+
+    const vw = Math.max(1, (cinemaFrame && cinemaFrame.clientWidth) || window.innerWidth);
+    const vh = Math.max(1, (cinemaFrame && cinemaFrame.clientHeight) || window.innerHeight);
+    const clampNum = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
+
+    // Unified 9:16 cover stage (360 x 640 design space)
+    const coverScale = Math.max(vw / 360, vh / 640);
+    const worldW = 360 * coverScale;
+    const worldH = 640 * coverScale;
+    const u = coverScale;
+    const overflowX = Math.max(0, worldW - vw);
+    const overflowY = Math.max(0, worldH - vh);
+    const cropX = overflowX * 0.5;
+    const cropY = overflowY * 0.5;
+    const s1CropY = overflowY * 0.25;
+
+    // Scene 2 left-safe world lock & chalkboard typography lock
+    const s2Left = -Math.min(overflowX * 0.18, worldW * 0.035);
+    const s2Top = -cropY;
+    const s2VisibleLeft = Math.abs(s2Left) + 0.035 * worldW;
+    const s2BoardLeft = s2VisibleLeft + 10 * u;
+    const s2BoardRight = 0.452 * worldW;
+    const s2BoardW = Math.max(76, s2BoardRight - s2BoardLeft);
+    const chalkU = Math.min(u, s2BoardW / 146);
+
+    // Scene 1 world-locked viewport-clamped labels
+    const s1NameSize = clampNum(31, 36.5 * Math.min(u, vw / 350), 44);
+    const s1GroomEstW = s1NameSize * 2.95 + 16;
+    const s1BrideEstW = s1NameSize * 2.15 + 16;
+    const s1GroomLeft = clampNum(
+      vw * 0.56,
+      0.595 * worldW - cropX,
+      Math.max(vw * 0.56, vw - s1GroomEstW - 14)
+    );
+    const s1GroomTop = clampNum(52, 0.388 * worldH - s1CropY, Math.max(52, vh - 128));
+    const s1BrideRightEdge = clampNum(s1BrideEstW + 14, 0.372 * worldW - cropX, vw * 0.43);
+    const s1BrideRight = Math.max(vw * 0.56, vw - s1BrideRightEdge);
+    const s1BrideTop = clampNum(52, 0.415 * worldH - s1CropY, Math.max(52, vh - 128));
+    const s1IntroTop = clampNum(46, 0.145 * worldH - s1CropY, 136);
+    const s1OutroTop = clampNum(48, 0.175 * worldH - s1CropY, 152);
+
+    // Scene 3 & Scene 4 landmark-locked overlays
+    const s3Top = clampNum(46, 0.135 * worldH - cropY, 128);
+    const s4TitleTop = clampNum(46, 0.165 * worldH - cropY, 152);
+    const s4MinTop = vh < 580 ? 34 : vh < 660 ? 44 : 48;
+    const s4GroomSkyBottom = 0.296 * worldH - cropY;
+    const s4BrideSkyBottom = 0.296 * worldH - cropY;
+    const isCompactSky = s4BrideSkyBottom - s4MinTop < 152;
+    const isShortCover = vh < 600;
+    const estCardH = vh < 560 ? 92 : isCompactSky ? 104 : 140;
+    const slackRatio = vh < 580 ? 0.56 : 0.62;
+    const s4GroomTop = clampNum(
+      s4MinTop,
+      s4MinTop + Math.max(0, s4GroomSkyBottom - s4MinTop - estCardH) * slackRatio,
+      Math.max(s4MinTop, s4GroomSkyBottom - estCardH)
+    );
+    const s4BrideTop = clampNum(
+      s4MinTop,
+      s4MinTop + Math.max(0, s4BrideSkyBottom - s4MinTop - estCardH) * slackRatio,
+      Math.max(s4MinTop, s4BrideSkyBottom - estCardH)
+    );
+    const coverGateArchY = 0.33 * worldH - s1CropY;
+    const coverPadTop = clampNum(24, coverGateArchY * (isShortCover ? 0.22 : 0.34), 116);
+
+    rootStyle.setProperty("--world-w", `${worldW.toFixed(2)}px`);
+    rootStyle.setProperty("--world-h", `${worldH.toFixed(2)}px`);
+    rootStyle.setProperty("--crop-x", `${cropX.toFixed(2)}px`);
+    rootStyle.setProperty("--crop-y", `${cropY.toFixed(2)}px`);
+    rootStyle.setProperty("--s1-crop-y", `${s1CropY.toFixed(2)}px`);
+    rootStyle.setProperty("--s2-left", `${s2Left.toFixed(2)}px`);
+    rootStyle.setProperty("--s2-top", `${s2Top.toFixed(2)}px`);
+    rootStyle.setProperty("--s2-board-left", `${s2BoardLeft.toFixed(2)}px`);
+    rootStyle.setProperty("--s2-board-w", `${s2BoardW.toFixed(2)}px`);
+    rootStyle.setProperty("--chalk-kicker-size", `${(21.2 * chalkU).toFixed(2)}px`);
+    rootStyle.setProperty("--chalk-copy-size", `${(17.2 * chalkU).toFixed(2)}px`);
+    rootStyle.setProperty("--s2-board-pad-y", `${(3 * chalkU).toFixed(2)}px`);
+    rootStyle.setProperty("--s2-board-pad-x", `${(4 * chalkU).toFixed(2)}px`);
+    rootStyle.setProperty("--s1-name-size", `${s1NameSize.toFixed(2)}px`);
+    rootStyle.setProperty("--s1-groom-left", `${s1GroomLeft.toFixed(2)}px`);
+    rootStyle.setProperty("--s1-groom-top", `${s1GroomTop.toFixed(2)}px`);
+    rootStyle.setProperty("--s1-bride-right", `${s1BrideRight.toFixed(2)}px`);
+    rootStyle.setProperty("--s1-bride-top", `${s1BrideTop.toFixed(2)}px`);
+    rootStyle.setProperty("--s1-intro-top", `${s1IntroTop.toFixed(2)}px`);
+    rootStyle.setProperty("--s1-outro-top", `${s1OutroTop.toFixed(2)}px`);
+    rootStyle.setProperty("--s3-top", `${s3Top.toFixed(2)}px`);
+    rootStyle.setProperty("--s4-title-top", `${s4TitleTop.toFixed(2)}px`);
+    rootStyle.setProperty("--s4-groom-top", `${s4GroomTop.toFixed(2)}px`);
+    rootStyle.setProperty("--s4-bride-top", `${s4BrideTop.toFixed(2)}px`);
+    rootStyle.setProperty("--cover-pad-top", `${coverPadTop.toFixed(2)}px`);
+
+    if (cinemaFrame) {
+      cinemaFrame.classList.toggle("is-compact-sky", isCompactSky);
+      cinemaFrame.classList.toggle("is-short-cover", isShortCover);
+    }
   }
-  syncViewportHeight();
-  window.addEventListener("resize", syncViewportHeight, { passive: true });
-  window.addEventListener("orientationchange", syncViewportHeight, { passive: true });
+  syncViewportLayout();
+  window.requestAnimationFrame(syncViewportLayout);
+  window.addEventListener("resize", syncViewportLayout, { passive: true });
+  window.addEventListener("orientationchange", syncViewportLayout, { passive: true });
+  window.addEventListener("load", syncViewportLayout, { passive: true });
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+    window.visualViewport.addEventListener("resize", syncViewportLayout, { passive: true });
+  }
 
   // DOM References
   const coverGate = document.getElementById("coverGate");
@@ -123,7 +225,7 @@
     const eff = conn.effectiveType || "";
     const dl = typeof conn.downlink === "number" && conn.downlink > 0 ? conn.downlink : null;
 
-    if (eff === "slow-2g" || eff === "2g" || (dl !== null && dl < 0.4)) {
+    if (eff === "slow-2g" || eff === "2g" || (dl !== null && dl < 0.35)) {
       return "very-slow";
     }
     if (eff === "3g" || (dl !== null && dl < 1.2)) {
@@ -804,7 +906,7 @@
     });
   }
 
-  async function fallbackSceneToImage(idx) {
+  async function fallbackSceneToImage(idx, deferDecode = false) {
     if (sceneFallbackInFlight[idx]) return;
     if (!sceneHasVideo[idx] && !(idx === 0 && scene1IntroVideo)) return;
     sceneFallbackInFlight[idx] = true;
@@ -836,11 +938,13 @@
       const imgs = Array.from(scene.querySelectorAll(".scene-img"));
       for (let i = 0; i < imgs.length; i += 1) {
         const img = imgs[i];
-        if (!img.getAttribute("src") && img.dataset.src) {
-          img.src = img.dataset.src;
-        }
         img.classList.remove("is-hidden");
-        await decodeImageElement(img);
+        if (!deferDecode) {
+          if (!img.getAttribute("src") && img.dataset.src) {
+            img.src = img.dataset.src;
+          }
+          await decodeImageElement(img);
+        }
       }
 
       const prevTime = masterTl ? masterTl.time() : 0;
@@ -1081,30 +1185,30 @@
 
             // Beat 2 (4.35-8.15s): Smooth 3-plane parallax zoom-in ke Solo Naufal (Rule-of-Thirds agak kiri)
             if (s1Bg) {
-              masterTl.to(s1Bg, { scale: 1.68, xPercent: 18, yPercent: 5, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
-              masterTl.to(s1Bg, { scale: 1.74, xPercent: 20, yPercent: 5.5, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
+              masterTl.to(s1Bg, { scale: 1.66, xPercent: 14, yPercent: 5, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
+              masterTl.to(s1Bg, { scale: 1.72, xPercent: 16, yPercent: 5.5, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
             }
             if (s1Chars) {
-              masterTl.to(s1Chars, { scale: 2.16, xPercent: 34.5, yPercent: 8, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
-              masterTl.to(s1Chars, { scale: 2.24, xPercent: 36.5, yPercent: 9, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
+              masterTl.to(s1Chars, { scale: 2.02, xPercent: 27.5, yPercent: 8, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
+              masterTl.to(s1Chars, { scale: 2.10, xPercent: 29.0, yPercent: 9, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
             }
             if (s1Fg) {
-              masterTl.to(s1Fg, { scale: 2.35, xPercent: 52, yPercent: -12, rotation: 1.2, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
-              masterTl.to(s1Fg, { scale: 2.45, xPercent: 56, yPercent: -13, rotation: 1.8, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
+              masterTl.to(s1Fg, { scale: 2.30, xPercent: 48, yPercent: -12, rotation: 1.2, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
+              masterTl.to(s1Fg, { scale: 2.40, xPercent: 52, yPercent: -13, rotation: 1.8, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
             }
 
             // Beat 3 (8.15-12.30s): Smooth fluid-head 3-plane horizontal parallax pan ke Solo Izah (Rule-of-Thirds agak kanan)
             if (s1Bg) {
-              masterTl.to(s1Bg, { scale: 1.72, xPercent: -18, yPercent: 6, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
-              masterTl.to(s1Bg, { scale: 1.78, xPercent: -20, yPercent: 6.5, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
+              masterTl.to(s1Bg, { scale: 1.70, xPercent: -14, yPercent: 6, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
+              masterTl.to(s1Bg, { scale: 1.76, xPercent: -16, yPercent: 6.5, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
             }
             if (s1Chars) {
-              masterTl.to(s1Chars, { scale: 2.26, xPercent: -40.5, yPercent: 2, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
-              masterTl.to(s1Chars, { scale: 2.34, xPercent: -42.5, yPercent: 3, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
+              masterTl.to(s1Chars, { scale: 2.12, xPercent: -35.5, yPercent: 2, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
+              masterTl.to(s1Chars, { scale: 2.20, xPercent: -37.0, yPercent: 3, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
             }
             if (s1Fg) {
-              masterTl.to(s1Fg, { scale: 2.35, xPercent: -48, yPercent: -8, rotation: -1.2, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
-              masterTl.to(s1Fg, { scale: 2.45, xPercent: -52, yPercent: -9, rotation: -1.8, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
+              masterTl.to(s1Fg, { scale: 2.30, xPercent: -44, yPercent: -8, rotation: -1.2, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
+              masterTl.to(s1Fg, { scale: 2.40, xPercent: -48, yPercent: -9, rotation: -1.8, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
             }
 
             // Beat 4A (12.30-13.95s): Smooth pull-out ke wide two-shot
@@ -1286,11 +1390,11 @@
         const chalkCopy = scene.querySelector(".chalk-copy");
 
         if (cam && !prefersReducedMotion && !sceneHasVideo[index]) {
-          gsap.set(cam, { scale: 1.01, xPercent: 0.8, yPercent: 0.4, rotation: 0.01, force3D: true });
+          gsap.set(cam, { scale: 1.025, xPercent: 0.5, yPercent: 0.3, rotation: 0.01, force3D: true });
           masterTl.fromTo(
             cam,
-            { scale: 1.01, xPercent: 0.8, yPercent: 0.4, rotation: 0.01, force3D: true },
-            { scale: 1.055, xPercent: -0.8, yPercent: -0.4, rotation: 0.01, duration: motionDuration, ease: "sine.inOut", force3D: true },
+            { scale: 1.025, xPercent: 0.5, yPercent: 0.3, rotation: 0.01, force3D: true },
+            { scale: 1.06, xPercent: -0.5, yPercent: -0.3, rotation: 0.01, duration: motionDuration, ease: "sine.inOut", force3D: true },
             fadeStart
           );
         }
@@ -1362,8 +1466,8 @@
           const wideAlivePose = { scale: 1.05, xPercent: 0, yPercent: -0.5, rotation: 0.01, force3D: true };
           const groomInPose = { scale: 1.66, xPercent: 26.5, yPercent: 14.5, rotation: 0.01, force3D: true };
           const groomCreepPose = { scale: 1.72, xPercent: 27.0, yPercent: 15.0, rotation: 0.01, force3D: true };
-          const brideInPose = { scale: 1.66, xPercent: -27.5, yPercent: 9.5, rotation: 0.01, force3D: true };
-          const brideCreepPose = { scale: 1.72, xPercent: -28.0, yPercent: 10.0, rotation: 0.01, force3D: true };
+          const brideInPose = { scale: 1.66, xPercent: -27.5, yPercent: 12.0, rotation: 0.01, force3D: true };
+          const brideCreepPose = { scale: 1.72, xPercent: -28.0, yPercent: 12.5, rotation: 0.01, force3D: true };
           const wideEndPose = { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
 
           gsap.set(mediaTarget, wideStartPose);
@@ -2136,26 +2240,31 @@
 
   function detectSlowFromCover(coverBg, elapsedMs) {
     if (!coverBg || typeof performance === "undefined" || typeof performance.getEntriesByName !== "function") {
-      return elapsedMs > 2200;
+      return elapsedMs > 7500;
     }
     const url = coverBg.currentSrc || coverBg.src || "";
     const entries = url ? performance.getEntriesByName(url) : [];
     const entry = entries.length ? entries[entries.length - 1] : null;
-    if (entry && entry.transferSize > 50000 && entry.duration > 0) {
-      const mbps = (entry.transferSize * 8) / (entry.duration * 1000);
-      return mbps < 2.2;
-    }
-    if (entry && entry.transferSize === 0 && entry.duration < 100) {
+    if (entry && entry.transferSize === 0 && entry.duration < 500) {
       return false;
     }
-    return elapsedMs > 2200;
+    if (entry && entry.transferSize > 50000) {
+      const hasTransferTiming = entry.responseStart > 0 && entry.responseEnd > entry.responseStart;
+      const transferMs = hasTransferTiming ? entry.responseEnd - entry.responseStart : entry.duration;
+      if (transferMs >= 150) {
+        const mbps = (entry.transferSize * 8) / (transferMs * 1000);
+        return mbps < 0.6;
+      }
+      return false;
+    }
+    return elapsedMs > 7500;
   }
 
   async function preloadHybridAssets() {
     // Tahap 0: Pastikan gambar sampul awal selesai dimuat & ukur kecepatan nyata (berfungsi juga di iPhone)
     const coverBg = document.querySelector(".cover-bg");
     const coverStartTs = typeof performance !== "undefined" ? performance.now() : Date.now();
-    await waitCoverReady(coverBg, 4000);
+    await waitCoverReady(coverBg, 8000);
     const coverElapsedMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - coverStartTs;
     setLoaderProgress(5);
 
@@ -2163,7 +2272,7 @@
       lightModeActive = true;
       for (let i = 0; i < SCENE_COUNT; i += 1) {
         if (sceneHasVideo[i] || (i === 0 && scene1IntroVideo)) {
-          await fallbackSceneToImage(i);
+          await fallbackSceneToImage(i, true);
         }
       }
     }
@@ -2353,13 +2462,13 @@
     activePreloadAbort = globalAbort;
     const globalCeilingTimer = window.setTimeout(() => {
       globalAbort.abort();
-    }, 8000);
+    }, 20000);
     if (lightModeOfferTimer) window.clearTimeout(lightModeOfferTimer);
     lightModeOfferTimer = window.setTimeout(() => {
       if (!assetsReady && openLightModeBtn) {
         openLightModeBtn.classList.remove("is-hidden");
       }
-    }, 6000);
+    }, 15000);
 
     try {
       const blobMap = new Map();
@@ -2809,9 +2918,11 @@
         const v = sceneVideos[i];
         const introUnready = i === 0 && scene1IntroVideo && scene1IntroVideo.readyState < 2;
         if ((v && v.readyState < 2) || introUnready) {
-          await fallbackSceneToImage(i);
+          await fallbackSceneToImage(i, true);
         }
-        ensureSceneMediaAttached(i);
+        if (i <= 1) {
+          ensureSceneMediaAttached(i);
+        }
       }
       finishPreload();
       openStoryFromCover();
