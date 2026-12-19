@@ -682,18 +682,80 @@ a:focus-visible {
 
 .s1-shadow {
   position: absolute;
-  left: 18%;
-  right: 18%;
-  bottom: 0.4%;
-  height: 11px;
   border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: multiply;
+  will-change: transform, opacity;
+}
+
+.s1-shadow--naufal-front {
+  left: 24%;
+  bottom: 0.7%;
+  width: 26%;
+  height: 10px;
   background: radial-gradient(
     ellipse at center,
-    rgba(20, 38, 52, 0.34) 0%,
-    rgba(20, 38, 52, 0.14) 48%,
-    rgba(20, 38, 52, 0) 76%
+    rgba(16, 30, 42, 0.62) 0%,
+    rgba(16, 30, 42, 0.3) 48%,
+    rgba(16, 30, 42, 0) 78%
   );
-  pointer-events: none;
+}
+
+.s1-shadow--naufal-back {
+  left: 51%;
+  bottom: 6.8%;
+  width: 24%;
+  height: 11px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(20, 36, 50, 0.34) 0%,
+    rgba(20, 36, 50, 0.14) 50%,
+    rgba(20, 36, 50, 0) 78%
+  );
+}
+
+.s1-shadow--naufal-cast {
+  left: 10%;
+  bottom: -0.6%;
+  width: 58%;
+  height: 18px;
+  background: radial-gradient(
+    ellipse at 62% 50%,
+    rgba(24, 44, 60, 0.34) 0%,
+    rgba(24, 44, 60, 0.18) 52%,
+    rgba(24, 44, 60, 0) 80%
+  );
+  -webkit-transform: skewX(-42deg);
+  transform: skewX(-42deg);
+}
+
+.s1-shadow--izah-front {
+  left: 34%;
+  bottom: 0.7%;
+  width: 32%;
+  height: 10px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(16, 30, 42, 0.62) 0%,
+    rgba(16, 30, 42, 0.3) 48%,
+    rgba(16, 30, 42, 0) 78%
+  );
+}
+
+.s1-shadow--izah-cast {
+  left: 14%;
+  bottom: -0.6%;
+  width: 60%;
+  height: 18px;
+  background: radial-gradient(
+    ellipse at 65% 50%,
+    rgba(24, 44, 60, 0.34) 0%,
+    rgba(24, 44, 60, 0.18) 52%,
+    rgba(24, 44, 60, 0) 80%
+  );
+  -webkit-transform: skewX(-42deg);
+  transform: skewX(-42deg);
 }
 
 .s1-sprite {
@@ -706,6 +768,7 @@ a:focus-visible {
   height: 100%;
   object-fit: contain;
   object-position: center bottom;
+  transform-origin: center bottom;
   z-index: 1;
   will-change: transform;
   -webkit-backface-visibility: hidden;

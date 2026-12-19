@@ -43,14 +43,14 @@ window.WEDDING_CONFIG = {
   // - `enabled: false`: nonaktifkan sementara sebuah klip.
   sceneMedia: [
     // Scene 1 (Full 2.5D Multi-Layer 60fps): Gapura 1080x1920 + Naufal & Izah HD sprites + foreground parallax leaves (tanpa video)
-    { video: null, introVideo: null, duration: 14.6, enabled: true },
+    { video: null, introVideo: null, duration: 16.4, enabled: true },
     // Scene 2: Ruang kelas sepi + papan tulis eye-level hidup + sunbeam shimmer
     { video: null, duration: 7.8, enabled: true },
     // Scene 3: Kafe kopi hangat & red velvet 2022 (native 24fps 1.0x)
     { video: "assets/web/clip_03.mp4?v=2de50839", playbackRate: 1.0, duration: 8.0, enabled: true },
     // Scene 4: Taman pengantin 2027 (2K 1530x2720 statis hidup + Hero Portrait Zoom 1.66x -> 1.72x)
     { video: null, duration: 17.5, enabled: true },
-    // Scene 5: Pesawat terbang masuk dari kiri, hinggap di pohon, lalu membuka menjadi amplop undangan
-    { video: "assets/web/clip_05.mp4?v=b7988fd0", playbackRate: 1.0, duration: 7.46, enabled: true },
+    // Scene 5: Pesawat terbang masuk (24fps CFR, 8.12s -> pas 1.15s crossfade + 6.98s tanpa freeze)
+    { video: "assets/web/clip_05.mp4?v=1b62dcef", playbackRate: 1.0, duration: 6.98, enabled: true },
   ],
 };

@@ -1,6 +1,6 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [14.6, 7.8, 8.0, 17.5, 7.46];
+  const DEFAULT_DURATIONS = [16.4, 7.8, 8.0, 17.5, 6.98];
   const STATIC_SCENE1_DURATION = 5.8;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -961,7 +961,7 @@
 
         if (s1Stage && !sceneHasVideo[index]) {
           // Scene 1 (Full 2.5D Multi-Layer 60fps): 3-plane parallax (bg gapura 1080x1920 + char sprites HD + fg leaves)
-          const k = duration / 14.6;
+          const k = duration / 16.4;
           const s1Bg = s1Stage.querySelector(".s1-bg");
           const s1Chars = s1Stage.querySelector(".s1-chars");
           const s1Naufal = s1Stage.querySelector(".s1-char--naufal");
@@ -989,19 +989,31 @@
             if (s1Fg) gsap.set(s1Fg, { opacity: 0.75, scale: 1.0, force3D: true });
           } else {
             if (s1Naufal) {
-              gsap.set(s1Naufal, { opacity: 0, xPercent: -24, yPercent: 2, force3D: true });
-              masterTl.set(s1Naufal, { opacity: 0, xPercent: -24, yPercent: 2, force3D: true }, start);
+              gsap.set(s1Naufal, { opacity: 0, xPercent: -14, yPercent: 10, force3D: true });
+              masterTl.set(s1Naufal, { opacity: 0, xPercent: -14, yPercent: 10, force3D: true }, start);
             }
             if (s1Izah) {
-              gsap.set(s1Izah, { opacity: 0, xPercent: 24, yPercent: 2, force3D: true });
-              masterTl.set(s1Izah, { opacity: 0, xPercent: 24, yPercent: 2, force3D: true }, start);
+              gsap.set(s1Izah, { opacity: 0, xPercent: 14, yPercent: 10, force3D: true });
+              masterTl.set(s1Izah, { opacity: 0, xPercent: 14, yPercent: 10, force3D: true }, start);
+            }
+            if (s1NaufalSprite) {
+              gsap.set(s1NaufalSprite, { y: 0, rotation: 0, force3D: true });
+              masterTl.set(s1NaufalSprite, { y: 0, rotation: 0, force3D: true }, start);
+            }
+            if (s1IzahSprite) {
+              gsap.set(s1IzahSprite, { y: 0, rotation: 0, force3D: true });
+              masterTl.set(s1IzahSprite, { y: 0, rotation: 0, force3D: true }, start);
             }
 
-            // Beat 1A (0.00-1.65s): Satset deep zoom-in ke "SMPN 2 LAMONGAN" + strong foreground leaf sweep
+            // Beat 1A (0.00-1.65s): Satset deep zoom-in ke "SMPN 2 LAMONGAN" + foreground 2.5D depth zoom
             // Beat 1A-Hold (1.65-2.15s): 0.50s peak micro-creep hold
             if (s1Bg) {
               masterTl.to(s1Bg, { scale: 1.72, xPercent: 2, yPercent: 10, duration: 1.65 * k, ease: "power3.inOut", force3D: true }, start);
               masterTl.to(s1Bg, { scale: 1.78, xPercent: 2.3, yPercent: 10.5, duration: 0.50 * k, ease: "none", force3D: true }, start + 1.65 * k);
+            }
+            if (s1Chars) {
+              masterTl.to(s1Chars, { scale: 2.08, xPercent: 0, yPercent: 28, duration: 1.65 * k, ease: "power3.inOut", force3D: true }, start);
+              masterTl.to(s1Chars, { scale: 2.16, xPercent: 0, yPercent: 30, duration: 0.50 * k, ease: "none", force3D: true }, start + 1.65 * k);
             }
             if (s1Fg) {
               masterTl.to(s1Fg, { opacity: 0.94, duration: 0.50 * k, ease: "power2.out" }, start + 0.05 * k);
@@ -1009,75 +1021,105 @@
               masterTl.to(s1Fg, { scale: 2.38, xPercent: 20, yPercent: -15, rotation: 1.3, duration: 0.50 * k, ease: "none", force3D: true }, start + 1.65 * k);
             }
 
-            // Beat 1B (2.15-3.85s): Pull-out dramatis + Naufal & Izah masuk dari sisi berlawanan
+            // Beat 1B (2.15-3.85s): True 2.5D camera pull-back reveal + 2-step micro-stride
             if (s1Bg) {
               masterTl.to(s1Bg, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.70 * k, ease: "power3.inOut", force3D: true }, start + 2.15 * k);
+            }
+            if (s1Chars) {
+              masterTl.to(s1Chars, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.70 * k, ease: "power3.inOut", force3D: true }, start + 2.15 * k);
             }
             if (s1Fg) {
               masterTl.to(s1Fg, { scale: 1.04, xPercent: 0, yPercent: 0, rotation: -0.4, duration: 1.70 * k, ease: "power3.inOut", force3D: true }, start + 2.15 * k);
             }
             if (s1Naufal) {
-              masterTl.to(s1Naufal, { opacity: 1, xPercent: 0, yPercent: 0, duration: 1.25 * k, ease: "power2.out", force3D: true }, start + 2.45 * k);
+              masterTl.to(s1Naufal, { opacity: 1, duration: 0.45 * k, ease: "power2.out" }, start + 2.25 * k);
+              masterTl.to(s1Naufal, { xPercent: 0, yPercent: 0, duration: 1.45 * k, ease: "power2.out", force3D: true }, start + 2.25 * k);
             }
             if (s1Izah) {
-              masterTl.to(s1Izah, { opacity: 1, xPercent: 0, yPercent: 0, duration: 1.25 * k, ease: "power2.out", force3D: true }, start + 2.55 * k);
+              masterTl.to(s1Izah, { opacity: 1, duration: 0.45 * k, ease: "power2.out" }, start + 2.33 * k);
+              masterTl.to(s1Izah, { xPercent: 0, yPercent: 0, duration: 1.45 * k, ease: "power2.out", force3D: true }, start + 2.33 * k);
             }
 
-            // Subtle breathing micro-motion so characters feel gently alive
+            // 2-step subtle walking bob while shadows stay anchored to paving stones
             if (s1NaufalSprite) {
-              masterTl.to(s1NaufalSprite, { y: -3, duration: 2.6 * k, ease: "sine.inOut", force3D: true }, start + 3.9 * k);
-              masterTl.to(s1NaufalSprite, { y: 0, duration: 2.6 * k, ease: "sine.inOut", force3D: true }, start + 6.5 * k);
-              masterTl.to(s1NaufalSprite, { y: -2.5, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 9.1 * k);
-              masterTl.to(s1NaufalSprite, { y: 0, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 11.6 * k);
+              masterTl.to(s1NaufalSprite, { y: -3.5, rotation: -0.6, duration: 0.36 * k, ease: "sine.inOut", force3D: true }, start + 2.40 * k);
+              masterTl.to(s1NaufalSprite, { y: 0, rotation: 0.2, duration: 0.36 * k, ease: "sine.inOut", force3D: true }, start + 2.76 * k);
+              masterTl.to(s1NaufalSprite, { y: -2.5, rotation: 0.5, duration: 0.36 * k, ease: "sine.inOut", force3D: true }, start + 3.12 * k);
+              masterTl.to(s1NaufalSprite, { y: 0, rotation: 0, duration: 0.37 * k, ease: "sine.inOut", force3D: true }, start + 3.48 * k);
             }
             if (s1IzahSprite) {
-              masterTl.to(s1IzahSprite, { y: -2.5, duration: 2.6 * k, ease: "sine.inOut", force3D: true }, start + 4.2 * k);
-              masterTl.to(s1IzahSprite, { y: 0, duration: 2.6 * k, ease: "sine.inOut", force3D: true }, start + 6.8 * k);
-              masterTl.to(s1IzahSprite, { y: -3, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 9.4 * k);
-              masterTl.to(s1IzahSprite, { y: 0, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 11.9 * k);
+              masterTl.to(s1IzahSprite, { y: -3, rotation: 0.5, duration: 0.35 * k, ease: "sine.inOut", force3D: true }, start + 2.48 * k);
+              masterTl.to(s1IzahSprite, { y: 0, rotation: -0.2, duration: 0.35 * k, ease: "sine.inOut", force3D: true }, start + 2.83 * k);
+              masterTl.to(s1IzahSprite, { y: -2, rotation: -0.4, duration: 0.34 * k, ease: "sine.inOut", force3D: true }, start + 3.18 * k);
+              masterTl.to(s1IzahSprite, { y: 0, rotation: 0, duration: 0.33 * k, ease: "sine.inOut", force3D: true }, start + 3.52 * k);
             }
 
-            // Beat 2 (3.85-7.20s): Satset 3-plane parallax swoop-in ke Solo Naufal (Rule-of-Thirds agak kiri)
+            // Beat 1B-Hold (3.85-4.35s): Gentle 0.50s two-shot breath before solo Naufal zoom
             if (s1Bg) {
-              masterTl.to(s1Bg, { scale: 1.68, xPercent: 18, yPercent: 5, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
-              masterTl.to(s1Bg, { scale: 1.74, xPercent: 20, yPercent: 5.5, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+              masterTl.to(s1Bg, { scale: 1.015, xPercent: 0, yPercent: 0, duration: 0.50 * k, ease: "none", force3D: true }, start + 3.85 * k);
             }
             if (s1Chars) {
-              masterTl.to(s1Chars, { scale: 2.16, xPercent: 34.5, yPercent: 8, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
-              masterTl.to(s1Chars, { scale: 2.24, xPercent: 36.5, yPercent: 9, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+              masterTl.to(s1Chars, { scale: 1.02, xPercent: 0, yPercent: 0, duration: 0.50 * k, ease: "none", force3D: true }, start + 3.85 * k);
             }
             if (s1Fg) {
-              masterTl.to(s1Fg, { scale: 2.35, xPercent: 52, yPercent: -12, rotation: 1.2, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
-              masterTl.to(s1Fg, { scale: 2.45, xPercent: 56, yPercent: -13, rotation: 1.8, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+              masterTl.to(s1Fg, { scale: 1.06, xPercent: 0, yPercent: 0, rotation: -0.2, duration: 0.50 * k, ease: "none", force3D: true }, start + 3.85 * k);
             }
 
-            // Beat 3 (7.20-10.95s): Fluid-head 3-plane horizontal parallax pan ke Solo Izah (Rule-of-Thirds agak kanan)
-            if (s1Bg) {
-              masterTl.to(s1Bg, { scale: 1.72, xPercent: -18, yPercent: 6, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
-              masterTl.to(s1Bg, { scale: 1.78, xPercent: -20, yPercent: 6.5, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
+            // Subtle breathing micro-motion across 4.0-16.0s so characters feel gently alive
+            if (s1NaufalSprite) {
+              masterTl.to(s1NaufalSprite, { y: -3, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 4.0 * k);
+              masterTl.to(s1NaufalSprite, { y: 0, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 7.0 * k);
+              masterTl.to(s1NaufalSprite, { y: -2.5, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 10.0 * k);
+              masterTl.to(s1NaufalSprite, { y: 0, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 13.0 * k);
             }
-            if (s1Chars) {
-              masterTl.to(s1Chars, { scale: 2.26, xPercent: -40.5, yPercent: 2, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
-              masterTl.to(s1Chars, { scale: 2.34, xPercent: -42.5, yPercent: 3, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
-            }
-            if (s1Fg) {
-              masterTl.to(s1Fg, { scale: 2.35, xPercent: -48, yPercent: -8, rotation: -1.2, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
-              masterTl.to(s1Fg, { scale: 2.45, xPercent: -52, yPercent: -9, rotation: -1.8, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
+            if (s1IzahSprite) {
+              masterTl.to(s1IzahSprite, { y: -2.5, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 4.2 * k);
+              masterTl.to(s1IzahSprite, { y: 0, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 7.2 * k);
+              masterTl.to(s1IzahSprite, { y: -3, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 10.2 * k);
+              masterTl.to(s1IzahSprite, { y: 0, duration: 2.8 * k, ease: "sine.inOut", force3D: true }, start + 13.2 * k);
             }
 
-            // Beat 4A (10.95-12.15s): Pull-out ke wide two-shot
-            // Beat 4B (12.15-14.60s): Nafas tenang 1.30s penuh + 1.15s gentle crossfade ke Scene 2
+            // Beat 2 (4.35-8.15s): Smooth 3-plane parallax zoom-in ke Solo Naufal (Rule-of-Thirds agak kiri)
             if (s1Bg) {
-              masterTl.to(s1Bg, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 10.95 * k);
-              masterTl.to(s1Bg, { scale: 1.045, xPercent: 0, yPercent: -0.5, duration: 2.45 * k, ease: "none", force3D: true }, start + 12.15 * k);
+              masterTl.to(s1Bg, { scale: 1.68, xPercent: 18, yPercent: 5, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
+              masterTl.to(s1Bg, { scale: 1.74, xPercent: 20, yPercent: 5.5, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
             }
             if (s1Chars) {
-              masterTl.to(s1Chars, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 10.95 * k);
-              masterTl.to(s1Chars, { scale: 1.055, xPercent: 0, yPercent: -0.4, duration: 2.45 * k, ease: "none", force3D: true }, start + 12.15 * k);
+              masterTl.to(s1Chars, { scale: 2.16, xPercent: 34.5, yPercent: 8, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
+              masterTl.to(s1Chars, { scale: 2.24, xPercent: 36.5, yPercent: 9, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
             }
             if (s1Fg) {
-              masterTl.to(s1Fg, { scale: 1.02, xPercent: 0, yPercent: 0, rotation: 0, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 10.95 * k);
-              masterTl.to(s1Fg, { scale: 1.14, xPercent: 0, yPercent: 0, rotation: 0.4, duration: 2.45 * k, ease: "none", force3D: true }, start + 12.15 * k);
+              masterTl.to(s1Fg, { scale: 2.35, xPercent: 52, yPercent: -12, rotation: 1.2, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 4.35 * k);
+              masterTl.to(s1Fg, { scale: 2.45, xPercent: 56, yPercent: -13, rotation: 1.8, duration: 2.15 * k, ease: "none", force3D: true }, start + 6.00 * k);
+            }
+
+            // Beat 3 (8.15-12.30s): Smooth fluid-head 3-plane horizontal parallax pan ke Solo Izah (Rule-of-Thirds agak kanan)
+            if (s1Bg) {
+              masterTl.to(s1Bg, { scale: 1.72, xPercent: -18, yPercent: 6, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
+              masterTl.to(s1Bg, { scale: 1.78, xPercent: -20, yPercent: 6.5, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
+            }
+            if (s1Chars) {
+              masterTl.to(s1Chars, { scale: 2.26, xPercent: -40.5, yPercent: 2, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
+              masterTl.to(s1Chars, { scale: 2.34, xPercent: -42.5, yPercent: 3, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
+            }
+            if (s1Fg) {
+              masterTl.to(s1Fg, { scale: 2.35, xPercent: -48, yPercent: -8, rotation: -1.2, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 8.15 * k);
+              masterTl.to(s1Fg, { scale: 2.45, xPercent: -52, yPercent: -9, rotation: -1.8, duration: 2.40 * k, ease: "none", force3D: true }, start + 9.90 * k);
+            }
+
+            // Beat 4A (12.30-13.95s): Smooth pull-out ke wide two-shot
+            // Beat 4B (13.95-16.40s): Closing breath + gentle crossfade ke Scene 2
+            if (s1Bg) {
+              masterTl.to(s1Bg, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 12.30 * k);
+              masterTl.to(s1Bg, { scale: 1.045, xPercent: 0, yPercent: -0.5, duration: 2.45 * k, ease: "none", force3D: true }, start + 13.95 * k);
+            }
+            if (s1Chars) {
+              masterTl.to(s1Chars, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 12.30 * k);
+              masterTl.to(s1Chars, { scale: 1.055, xPercent: 0, yPercent: -0.4, duration: 2.45 * k, ease: "none", force3D: true }, start + 13.95 * k);
+            }
+            if (s1Fg) {
+              masterTl.to(s1Fg, { scale: 1.02, xPercent: 0, yPercent: 0, rotation: 0, duration: 1.65 * k, ease: "power2.inOut", force3D: true }, start + 12.30 * k);
+              masterTl.to(s1Fg, { scale: 1.14, xPercent: 0, yPercent: 0, rotation: 0.4, duration: 2.45 * k, ease: "none", force3D: true }, start + 13.95 * k);
             }
           }
 
@@ -1101,13 +1143,13 @@
               masterTl.fromTo(
                 groomName,
                 { opacity: 0, x: -10, y: 0, force3D: true },
-                { opacity: 1, x: 0, y: 0, duration: 0.55 * k, ease: "power2.out", force3D: true, immediateRender: false },
-                start + 4.65 * k
+                { opacity: 1, x: 0, y: 0, duration: 0.60 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 5.45 * k
               );
               masterTl.to(
                 groomName,
                 { opacity: 0, x: -6, y: 0, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
-                start + 6.65 * k
+                start + 7.55 * k
               );
             }
             if (brideName) {
@@ -1115,13 +1157,13 @@
               masterTl.fromTo(
                 brideName,
                 { opacity: 0, x: 10, y: 0, force3D: true },
-                { opacity: 1, x: 0, y: 0, duration: 0.55 * k, ease: "power2.out", force3D: true, immediateRender: false },
-                start + 8.10 * k
+                { opacity: 1, x: 0, y: 0, duration: 0.60 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 9.35 * k
               );
               masterTl.to(
                 brideName,
                 { opacity: 0, x: 6, y: 0, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
-                start + 10.35 * k
+                start + 11.65 * k
               );
             }
             if (outroOverlay) {
@@ -1130,12 +1172,12 @@
                 outroOverlay,
                 { opacity: 0, y: 10, force3D: true },
                 { opacity: 1, y: 0, duration: 0.60 * k, ease: "power2.out", force3D: true, immediateRender: false },
-                start + 11.65 * k
+                start + 13.35 * k
               );
               masterTl.to(
                 outroOverlay,
                 { opacity: 0, y: -6, duration: 0.50 * k, ease: "power1.inOut", force3D: true },
-                start + 13.55 * k
+                start + 15.35 * k
               );
             }
           }
