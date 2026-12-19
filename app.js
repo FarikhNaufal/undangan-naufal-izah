@@ -1,6 +1,6 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [16.4, 7.8, 8.0, 17.5, 7.04];
+  const DEFAULT_DURATIONS = [16.4, 7.8, 8.0, 20.8, 7.04];
   const STATIC_SCENE1_DURATION = 5.8;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -524,16 +524,18 @@
 
     for (let i = 0; i < count; i += 1) {
       const isLeaf = i < 4;
+      const isPetalSlot = i < 7;
       items.push({
         isLeaf,
+        isPetalSlot,
         x: Math.random() * particleCanvas.width,
         y: Math.random() * particleCanvas.height,
-        size: isLeaf ? 3.5 + Math.random() * 2.5 : 1.0 + Math.random() * 1.6,
-        vx: isLeaf ? 0.22 + Math.random() * 0.3 : (Math.random() - 0.5) * 0.16,
-        vy: isLeaf ? 0.38 + Math.random() * 0.42 : -0.12 - Math.random() * 0.18,
+        size: isPetalSlot ? 3.5 + Math.random() * 2.5 : 1.0 + Math.random() * 1.6,
+        vx: isPetalSlot ? 0.22 + Math.random() * 0.3 : (Math.random() - 0.5) * 0.16,
+        vy: isPetalSlot ? 0.38 + Math.random() * 0.42 : -0.12 - Math.random() * 0.18,
         angle: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 0.02,
-        alpha: isLeaf ? 0.28 + Math.random() * 0.22 : 0.26 + Math.random() * 0.34,
+        alpha: isPetalSlot ? 0.28 + Math.random() * 0.22 : 0.26 + Math.random() * 0.34,
       });
     }
 
@@ -557,15 +559,19 @@
       const h = particleCanvas.height;
       ctx.clearRect(0, 0, w, h);
 
+      const activeIdx = getCurrentSceneIndex();
+      const isWeddingScene = Boolean(activeEntries[activeIdx] && activeEntries[activeIdx].origIdx === 3);
+
       for (const p of items) {
+        const useDriftDown = isWeddingScene ? p.isPetalSlot : p.isLeaf;
         p.x += p.vx;
-        p.y += p.vy;
+        p.y += useDriftDown ? Math.abs(p.vy) : p.vy;
         p.angle += p.spin;
 
-        if (p.isLeaf && p.y > h + 16) {
+        if (useDriftDown && p.y > h + 16) {
           p.y = -12;
           p.x = Math.random() * w;
-        } else if (!p.isLeaf && p.y < -10) {
+        } else if (!useDriftDown && p.y < -10) {
           p.y = h + 10;
           p.x = Math.random() * w;
         }
@@ -573,15 +579,26 @@
         if (p.x < -16) p.x = w + 12;
 
         ctx.save();
-        ctx.globalAlpha = p.alpha;
         ctx.translate(p.x, p.y);
-        if (p.isLeaf) {
+        if (isWeddingScene && p.isPetalSlot) {
+          ctx.globalAlpha = Math.min(0.72, p.alpha * 1.35);
+          ctx.rotate(p.angle);
+          ctx.fillStyle = "#FFFDF7";
+          ctx.strokeStyle = "#E8DEC9";
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 1.05, p.size * 0.62, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (p.isLeaf) {
+          ctx.globalAlpha = p.alpha;
           ctx.rotate(p.angle);
           ctx.fillStyle = "#5F9C72";
           ctx.beginPath();
           ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2);
           ctx.fill();
         } else {
+          ctx.globalAlpha = p.alpha;
           ctx.fillStyle = "#FFFFFF";
           ctx.beginPath();
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
@@ -1454,101 +1471,313 @@
           );
         }
       } else if (origIdx === 3) {
-        // Scene 4: Pengantin Taman 2027 (2K 1530x2720 statis hidup -> Hero Portrait Zoom 1.66x -> 1.72x)
-        const k = duration / 17.5;
-        const mediaTarget = sceneVideos[index] || img;
+        // Scene 4: Opsi 2 Hybrid — Unbroken 3-Plane 2.5D Steadicam Shot -> In-Motion Pull-Out Hand-Holding Reveal
+        const k = duration / 20.8;
+        const s4Stage = scene.querySelector(".s4-stage");
+        const s4CoupleFinal = scene.querySelector(".s4-couple-final");
         const storyOverlay = scene.querySelector(".clip4-story");
         const groomCard = scene.querySelector(".clip4-portrait--groom");
         const brideCard = scene.querySelector(".clip4-portrait--bride");
 
-        if (mediaTarget) {
-          const wideStartPose = { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
-          const wideAlivePose = { scale: 1.05, xPercent: 0, yPercent: -0.5, rotation: 0.01, force3D: true };
-          const groomInPose = { scale: 1.66, xPercent: 26.5, yPercent: 14.5, rotation: 0.01, force3D: true };
-          const groomCreepPose = { scale: 1.72, xPercent: 27.0, yPercent: 15.0, rotation: 0.01, force3D: true };
-          const brideInPose = { scale: 1.66, xPercent: -27.5, yPercent: 12.0, rotation: 0.01, force3D: true };
-          const brideCreepPose = { scale: 1.72, xPercent: -28.0, yPercent: 12.5, rotation: 0.01, force3D: true };
-          const wideEndPose = { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
+        const animatePortraitCard = (cardEl, enterT, exitT) => {
+          if (!cardEl) return;
+          const kicker = cardEl.querySelector(".portrait-kicker");
+          const rule = cardEl.querySelector(".portrait-rule");
+          const fullname = cardEl.querySelector(".portrait-fullname");
+          const relation = cardEl.querySelector(".portrait-relation");
+          const parents = cardEl.querySelector(".portrait-parents");
 
-          gsap.set(mediaTarget, wideStartPose);
-          masterTl.set(mediaTarget, wideStartPose, fadeStart);
-          if (!prefersReducedMotion) {
-            masterTl.to(
-              mediaTarget,
-              { ...wideAlivePose, duration: Math.max(0.5, (start + 2.6 * k) - fadeStart), ease: "none" },
-              fadeStart
+          if (prefersReducedMotion) {
+            masterTl.set(cardEl, { opacity: 0, y: 0, force3D: true }, fadeStart);
+            if (kicker) masterTl.set(kicker, { opacity: 1, y: 0 }, fadeStart);
+            if (rule) masterTl.set(rule, { opacity: 1, scaleX: 1 }, fadeStart);
+            if (fullname) masterTl.set(fullname, { opacity: 1, y: 0 }, fadeStart);
+            if (relation) masterTl.set(relation, { opacity: 1, y: 0 }, fadeStart);
+            if (parents) masterTl.set(parents, { opacity: 1, y: 0 }, fadeStart);
+            masterTl.fromTo(
+              cardEl,
+              { opacity: 0, y: 0 },
+              { opacity: 1, y: 0, duration: 0.45 * k, ease: "power1.out", immediateRender: false },
+              enterT
             );
-            masterTl.to(
-              mediaTarget,
-              { ...groomInPose, duration: 1.3 * k, ease: "power2.inOut" },
-              start + 2.6 * k
-            );
-            masterTl.to(
-              mediaTarget,
-              { ...groomCreepPose, duration: 5.0 * k, ease: "none" },
-              start + 3.9 * k
-            );
-            masterTl.to(
-              mediaTarget,
-              { ...brideInPose, duration: 1.4 * k, ease: "power2.inOut" },
-              start + 8.9 * k
-            );
-            masterTl.to(
-              mediaTarget,
-              { ...brideCreepPose, duration: 5.0 * k, ease: "none" },
-              start + 10.3 * k
-            );
-            masterTl.to(
-              mediaTarget,
-              { ...wideEndPose, duration: 1.3 * k, ease: "power2.inOut" },
-              start + 15.3 * k
-            );
+            masterTl.to(cardEl, { opacity: 0, duration: 0.4 * k, ease: "power1.inOut" }, exitT);
+            return;
           }
-        }
 
-        if (!sceneHideOverlay[index]) {
-          if (storyOverlay) {
-            masterTl.set(storyOverlay, { opacity: 0, y: 10, force3D: true }, fadeStart);
-            masterTl.set(storyOverlay, { opacity: 0, y: 10, force3D: true }, start);
+          masterTl.set(cardEl, { opacity: 0, y: 0, force3D: true }, fadeStart);
+          if (kicker) masterTl.set(kicker, { opacity: 0, y: 8, force3D: true }, fadeStart);
+          if (rule) masterTl.set(rule, { opacity: 0, scaleX: 0, force3D: true }, fadeStart);
+          if (fullname) masterTl.set(fullname, { opacity: 0, y: 8, force3D: true }, fadeStart);
+          if (relation) masterTl.set(relation, { opacity: 0, y: 6, force3D: true }, fadeStart);
+          if (parents) masterTl.set(parents, { opacity: 0, y: 6, force3D: true }, fadeStart);
+
+          masterTl.set(cardEl, { opacity: 1, y: 0, force3D: true }, enterT);
+          if (kicker) {
             masterTl.fromTo(
-              storyOverlay,
-              { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 0.25 * k
-            );
-            masterTl.to(
-              storyOverlay,
-              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
-              start + 2.35 * k
+              kicker,
+              { opacity: 0, y: 8, force3D: true },
+              { opacity: 1, y: 0, duration: 0.45 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              enterT
             );
           }
-          if (groomCard) {
-            masterTl.set(groomCard, { opacity: 0, y: 10, force3D: true }, fadeStart);
+          if (rule) {
             masterTl.fromTo(
-              groomCard,
-              { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 3.5 * k
-            );
-            masterTl.to(
-              groomCard,
-              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
-              start + 8.6 * k
+              rule,
+              { opacity: 0, scaleX: 0, force3D: true },
+              { opacity: 1, scaleX: 1, duration: 0.48 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              enterT + 0.18 * k
             );
           }
-          if (brideCard) {
-            masterTl.set(brideCard, { opacity: 0, y: 10, force3D: true }, fadeStart);
+          if (fullname) {
             masterTl.fromTo(
-              brideCard,
-              { opacity: 0, y: 10, force3D: true },
-              { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true, immediateRender: false },
-              start + 9.9 * k
+              fullname,
+              { opacity: 0, y: 8, force3D: true },
+              { opacity: 1, y: 0, duration: 0.48 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              enterT + 0.30 * k
             );
-            masterTl.to(
-              brideCard,
-              { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
-              start + 15.0 * k
+          }
+          if (relation) {
+            masterTl.fromTo(
+              relation,
+              { opacity: 0, y: 6, force3D: true },
+              { opacity: 1, y: 0, duration: 0.48 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              enterT + 0.50 * k
             );
+          }
+          if (parents) {
+            masterTl.fromTo(
+              parents,
+              { opacity: 0, y: 6, force3D: true },
+              { opacity: 1, y: 0, duration: 0.48 * k, ease: "power2.out", force3D: true, immediateRender: false },
+              enterT + 0.50 * k
+            );
+          }
+          masterTl.to(
+            cardEl,
+            { opacity: 0, y: -6, duration: 0.42 * k, ease: "power1.inOut", force3D: true },
+            exitT
+          );
+        };
+
+        if (s4Stage && !sceneHasVideo[index]) {
+          const s4Bg = s4Stage.querySelector(".s4-bg");
+          const s4Sunbeam = s4Stage.querySelector(".s4-sunbeam");
+          const s4Chars = s4Stage.querySelector(".s4-chars");
+          const s4Groom = s4Stage.querySelector(".s4-char--groom");
+          const s4Bride = s4Stage.querySelector(".s4-char--bride");
+          const s4GroomSprite = s4Stage.querySelector(".s4-sprite--groom");
+          const s4BrideSprite = s4Stage.querySelector(".s4-sprite--bride");
+          const s4Fg = s4Stage.querySelector(".s4-fg");
+          const s4RevealGlow = scene.querySelector(".s4-reveal-glow");
+
+          if (prefersReducedMotion) {
+            if (s4CoupleFinal) gsap.set(s4CoupleFinal, { opacity: 1, scale: 1, xPercent: 0, yPercent: 0, force3D: true });
+            if (s4Chars) gsap.set(s4Chars, { opacity: 0 });
+            if (s4Fg) gsap.set(s4Fg, { opacity: 0 });
+            if (s4RevealGlow) gsap.set(s4RevealGlow, { opacity: 0 });
+          } else {
+            // Initial pose at fadeStart (unified 3-plane world aligned to 04_pengantin.jpg)
+            if (s4Bg) {
+              gsap.set(s4Bg, { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true });
+              masterTl.set(s4Bg, { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true }, fadeStart);
+            }
+            if (s4Chars) {
+              gsap.set(s4Chars, { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true });
+              masterTl.set(s4Chars, { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true }, fadeStart);
+            }
+            if (s4Groom) {
+              gsap.set(s4Groom, { opacity: 1, xPercent: 0, yPercent: 0, force3D: true });
+              masterTl.set(s4Groom, { opacity: 1, xPercent: 0, yPercent: 0, force3D: true }, fadeStart);
+            }
+            if (s4Bride) {
+              gsap.set(s4Bride, { opacity: 1, xPercent: 0, yPercent: 0, force3D: true });
+              masterTl.set(s4Bride, { opacity: 1, xPercent: 0, yPercent: 0, force3D: true }, fadeStart);
+            }
+            if (s4GroomSprite) {
+              gsap.set(s4GroomSprite, { y: 0, rotation: 0, force3D: true });
+              masterTl.set(s4GroomSprite, { y: 0, rotation: 0, force3D: true }, fadeStart);
+            }
+            if (s4BrideSprite) {
+              gsap.set(s4BrideSprite, { y: 0, rotation: 0, force3D: true });
+              masterTl.set(s4BrideSprite, { y: 0, rotation: 0, force3D: true }, fadeStart);
+            }
+            if (s4Sunbeam) {
+              gsap.set(s4Sunbeam, { opacity: 0.14, xPercent: -6, force3D: true });
+              masterTl.set(s4Sunbeam, { opacity: 0.14, xPercent: -6, force3D: true }, fadeStart);
+            }
+            if (s4Fg) {
+              gsap.set(s4Fg, { opacity: 0.62, scale: 1.02, xPercent: 0, yPercent: -4, rotation: 0, force3D: true });
+              masterTl.set(s4Fg, { opacity: 0.62, scale: 1.02, xPercent: 0, yPercent: -4, rotation: 0, force3D: true }, fadeStart);
+            }
+            if (s4CoupleFinal) {
+              gsap.set(s4CoupleFinal, { opacity: 0, scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true });
+              masterTl.set(s4CoupleFinal, { opacity: 0, scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true }, fadeStart);
+            }
+            if (s4RevealGlow) {
+              gsap.set(s4RevealGlow, { opacity: 0 });
+              masterTl.set(s4RevealGlow, { opacity: 0 }, fadeStart);
+            }
+
+            // Continuous gentle breathing across 0..17.5*k
+            if (s4GroomSprite) {
+              masterTl.to(s4GroomSprite, { y: -2.2, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 0.5 * k);
+              masterTl.to(s4GroomSprite, { y: 0, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 3.5 * k);
+              masterTl.to(s4GroomSprite, { y: -2.2, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 6.5 * k);
+              masterTl.to(s4GroomSprite, { y: 0, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 9.5 * k);
+              masterTl.to(s4GroomSprite, { y: -2.0, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 12.5 * k);
+              masterTl.to(s4GroomSprite, { y: 0, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 15.0 * k);
+            }
+            if (s4BrideSprite) {
+              masterTl.to(s4BrideSprite, { y: -2.0, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 0.8 * k);
+              masterTl.to(s4BrideSprite, { y: 0, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 3.8 * k);
+              masterTl.to(s4BrideSprite, { y: -2.2, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 6.8 * k);
+              masterTl.to(s4BrideSprite, { y: 0, duration: 3.0 * k, ease: "sine.inOut", force3D: true }, start + 9.8 * k);
+              masterTl.to(s4BrideSprite, { y: -2.0, duration: 2.35 * k, ease: "sine.inOut", force3D: true }, start + 12.8 * k);
+              masterTl.to(s4BrideSprite, { y: 0, duration: 2.35 * k, ease: "sine.inOut", force3D: true }, start + 15.15 * k);
+            }
+
+            // Beat 1: Wide Garden Arrival (fadeStart -> start + 2.55*k)
+            const beat1Dur = Math.max(0.5, start + 2.55 * k - fadeStart);
+            if (s4Bg) {
+              masterTl.to(s4Bg, { scale: 1.06, xPercent: 0, yPercent: 1.0, duration: beat1Dur, ease: "none", force3D: true }, fadeStart);
+            }
+            if (s4Chars) {
+              masterTl.to(s4Chars, { scale: 1.08, xPercent: 0, yPercent: 1.2, duration: beat1Dur, ease: "none", force3D: true }, fadeStart);
+            }
+            if (s4Fg) {
+              masterTl.to(s4Fg, { scale: 1.12, xPercent: 0, yPercent: -7, opacity: 0.72, duration: beat1Dur, ease: "none", force3D: true }, fadeStart);
+            }
+            if (s4Sunbeam) {
+              masterTl.to(s4Sunbeam, { opacity: 0.28, xPercent: -2, duration: beat1Dur, ease: "sine.inOut", force3D: true }, fadeStart);
+            }
+
+            // Beat 2: Silky 1.75s 3-Plane Dolly-In to 100% SOLO Groom (2.55*k -> 9.05*k)
+            if (s4Bg) {
+              masterTl.to(s4Bg, { scale: 1.44, xPercent: 13.5, yPercent: 10.8, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 2.55 * k);
+              masterTl.to(s4Bg, { scale: 1.50, xPercent: 15.0, yPercent: 11.4, duration: 4.75 * k, ease: "none", force3D: true }, start + 4.30 * k);
+            }
+            if (s4Chars) {
+              masterTl.to(s4Chars, { scale: 1.62, xPercent: 24.5, yPercent: 18.0, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 2.55 * k);
+              masterTl.to(s4Chars, { scale: 1.68, xPercent: 26.0, yPercent: 18.8, duration: 4.75 * k, ease: "none", force3D: true }, start + 4.30 * k);
+            }
+            if (s4Bride) {
+              masterTl.to(s4Bride, { xPercent: 82, duration: 1.55 * k, ease: "power2.inOut", force3D: true }, start + 2.55 * k);
+              masterTl.to(s4Bride, { opacity: 0, duration: 0.85 * k, ease: "power1.in" }, start + 3.15 * k);
+            }
+            if (s4Fg) {
+              masterTl.to(s4Fg, { scale: 1.30, xPercent: 21.0, yPercent: -12, rotation: 0.8, opacity: 0.48, duration: 1.75 * k, ease: "power2.inOut", force3D: true }, start + 2.55 * k);
+              masterTl.to(s4Fg, { scale: 1.35, xPercent: 23.5, yPercent: -13, rotation: 1.2, opacity: 0.44, duration: 4.75 * k, ease: "none", force3D: true }, start + 4.30 * k);
+            }
+
+            // Beat 3: Luxurious 1.95s Fluid-Head 3-Plane Cinema Pan to 100% SOLO Bride (9.05*k -> 15.55*k)
+            if (s4Bg) {
+              masterTl.to(s4Bg, { scale: 1.46, xPercent: -14.0, yPercent: 10.8, duration: 1.95 * k, ease: "power2.inOut", force3D: true }, start + 9.05 * k);
+              masterTl.to(s4Bg, { scale: 1.52, xPercent: -15.5, yPercent: 11.4, duration: 4.55 * k, ease: "none", force3D: true }, start + 11.00 * k);
+            }
+            if (s4Chars) {
+              masterTl.to(s4Chars, { scale: 1.72, xPercent: -29.0, yPercent: 11.5, duration: 1.95 * k, ease: "power2.inOut", force3D: true }, start + 9.05 * k);
+              masterTl.to(s4Chars, { scale: 1.78, xPercent: -30.5, yPercent: 12.2, duration: 4.55 * k, ease: "none", force3D: true }, start + 11.00 * k);
+            }
+            if (s4Groom) {
+              masterTl.to(s4Groom, { xPercent: -88, duration: 1.50 * k, ease: "power2.inOut", force3D: true }, start + 9.05 * k);
+              masterTl.to(s4Groom, { opacity: 0, duration: 0.80 * k, ease: "power1.in" }, start + 9.45 * k);
+            }
+            if (s4Bride) {
+              masterTl.to(s4Bride, { xPercent: 0, duration: 1.55 * k, ease: "power2.inOut", force3D: true }, start + 9.45 * k);
+              masterTl.to(s4Bride, { opacity: 1, duration: 0.80 * k, ease: "power1.out" }, start + 9.65 * k);
+            }
+            if (s4Fg) {
+              masterTl.to(s4Fg, { scale: 1.32, xPercent: -21.0, yPercent: -11, rotation: -0.8, opacity: 0.48, duration: 1.95 * k, ease: "power2.inOut", force3D: true }, start + 9.05 * k);
+              masterTl.to(s4Fg, { scale: 1.36, xPercent: -23.5, yPercent: -12, rotation: -1.2, opacity: 0.44, duration: 4.55 * k, ease: "none", force3D: true }, start + 11.00 * k);
+            }
+            if (s4Sunbeam) {
+              masterTl.to(s4Sunbeam, { opacity: 0.42, xPercent: 4, duration: 1.00 * k, ease: "sine.inOut", force3D: true }, start + 9.05 * k);
+              masterTl.to(s4Sunbeam, { opacity: 0.22, xPercent: 10, duration: 1.15 * k, ease: "sine.out", force3D: true }, start + 10.05 * k);
+            }
+
+            // Beat 4: In-Motion Sunlit Pull-Out Hand-Holding Reveal (15.55*k -> 17.65*k) + Serene Finale (17.65*k -> 20.80*k)
+            // Keep s4Groom hidden and crossfade s4CoupleFinal cleanly during peak sunlit pull-out so pergola post never bleeds across Naufal's face
+            if (s4CoupleFinal) {
+              masterTl.set(s4CoupleFinal, { opacity: 0, scale: 1.52, xPercent: -15.5, yPercent: 11.4, rotation: 0.01, force3D: true }, start + 15.55 * k);
+              masterTl.to(s4CoupleFinal, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 2.10 * k, ease: "power2.inOut", force3D: true }, start + 15.55 * k);
+              masterTl.to(s4CoupleFinal, { opacity: 1, duration: 0.55 * k, ease: "power2.inOut" }, start + 15.75 * k);
+              masterTl.to(s4CoupleFinal, { scale: 1.032, yPercent: -0.4, duration: 3.15 * k, ease: "none", force3D: true }, start + 17.65 * k);
+            }
+            if (s4Bg) {
+              masterTl.to(s4Bg, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 2.10 * k, ease: "power2.inOut", force3D: true }, start + 15.55 * k);
+            }
+            if (s4Chars) {
+              masterTl.to(s4Chars, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 2.10 * k, ease: "power2.inOut", force3D: true }, start + 15.55 * k);
+            }
+            if (s4Bride) {
+              masterTl.to(s4Bride, { opacity: 0, duration: 0.40 * k, ease: "power1.in" }, start + 15.65 * k);
+            }
+            if (s4Fg) {
+              masterTl.to(s4Fg, { scale: 1.04, xPercent: 0, yPercent: -5, rotation: 0, opacity: 0.36, duration: 2.10 * k, ease: "power2.inOut", force3D: true }, start + 15.55 * k);
+              masterTl.to(s4Fg, { scale: 1.10, yPercent: -6, opacity: 0.32, duration: 3.15 * k, ease: "none", force3D: true }, start + 17.65 * k);
+            }
+            if (s4RevealGlow) {
+              masterTl.to(s4RevealGlow, { opacity: 0.58, duration: 0.48 * k, ease: "sine.inOut" }, start + 15.62 * k);
+              masterTl.to(s4RevealGlow, { opacity: 0, duration: 0.78 * k, ease: "sine.out" }, start + 16.10 * k);
+            }
+          }
+
+          if (!sceneHideOverlay[index]) {
+            if (storyOverlay) {
+              masterTl.set(storyOverlay, { opacity: 0, y: 10, force3D: true }, fadeStart);
+              masterTl.set(storyOverlay, { opacity: 0, y: 10, force3D: true }, start);
+              masterTl.fromTo(
+                storyOverlay,
+                { opacity: 0, y: 10, force3D: true },
+                { opacity: 1, y: 0, duration: 0.60 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 0.25 * k
+              );
+              masterTl.to(
+                storyOverlay,
+                { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
+                start + 2.05 * k
+              );
+            }
+            animatePortraitCard(groomCard, start + 3.85 * k, start + 8.60 * k);
+            animatePortraitCard(brideCard, start + 10.50 * k, start + 15.10 * k);
+          }
+        } else {
+          // Fallback zoom if optional video or flat image used
+          const mediaTarget = sceneVideos[index] || s4CoupleFinal || img;
+          if (mediaTarget) {
+            const wideStartPose = { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
+            const wideAlivePose = { scale: 1.05, xPercent: 0, yPercent: -0.5, rotation: 0.01, force3D: true };
+            const groomInPose = { scale: 1.66, xPercent: 26.5, yPercent: 14.5, rotation: 0.01, force3D: true };
+            const groomCreepPose = { scale: 1.72, xPercent: 27.0, yPercent: 15.0, rotation: 0.01, force3D: true };
+            const brideInPose = { scale: 1.66, xPercent: -27.5, yPercent: 12.0, rotation: 0.01, force3D: true };
+            const brideCreepPose = { scale: 1.72, xPercent: -28.0, yPercent: 12.5, rotation: 0.01, force3D: true };
+            const wideEndPose = { scale: 1.0, xPercent: 0, yPercent: 0, rotation: 0.01, force3D: true };
+
+            gsap.set(mediaTarget, wideStartPose);
+            masterTl.set(mediaTarget, wideStartPose, fadeStart);
+            if (!prefersReducedMotion) {
+              masterTl.to(mediaTarget, { ...wideAlivePose, duration: Math.max(0.5, start + 2.6 * k - fadeStart), ease: "none" }, fadeStart);
+              masterTl.to(mediaTarget, { ...groomInPose, duration: 1.3 * k, ease: "power2.inOut" }, start + 2.6 * k);
+              masterTl.to(mediaTarget, { ...groomCreepPose, duration: 5.0 * k, ease: "none" }, start + 3.9 * k);
+              masterTl.to(mediaTarget, { ...brideInPose, duration: 1.4 * k, ease: "power2.inOut" }, start + 8.9 * k);
+              masterTl.to(mediaTarget, { ...brideCreepPose, duration: 5.0 * k, ease: "none" }, start + 10.3 * k);
+              masterTl.to(mediaTarget, { ...wideEndPose, duration: 1.3 * k, ease: "power2.inOut" }, start + 15.3 * k);
+            }
+          }
+          if (!sceneHideOverlay[index]) {
+            if (storyOverlay) {
+              masterTl.set(storyOverlay, { opacity: 0, y: 10, force3D: true }, fadeStart);
+              masterTl.set(storyOverlay, { opacity: 0, y: 10, force3D: true }, start);
+              masterTl.fromTo(
+                storyOverlay,
+                { opacity: 0, y: 10, force3D: true },
+                { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 0.25 * k
+              );
+              masterTl.to(storyOverlay, { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true }, start + 2.35 * k);
+            }
+            animatePortraitCard(groomCard, start + 3.5 * k, start + 8.6 * k);
+            animatePortraitCard(brideCard, start + 9.9 * k, start + 15.0 * k);
           }
         }
       }

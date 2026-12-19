@@ -806,7 +806,7 @@ a:focus-visible {
   will-change: transform, opacity;
 }
 
-/* Scene 4 (index 3): 9:16 world container so zoom framing matches across all aspect ratios */
+/* Scene 4 (index 3): 9:16 world container (Opsi 2 Hybrid 4-layer 2.5D -> hand-holding couple reveal) */
 .scene4-world {
   position: absolute;
   top: 0;
@@ -817,7 +817,194 @@ a:focus-visible {
   left: calc(-1 * var(--crop-x, 0px));
   width: var(--world-w, 100%);
   height: var(--world-h, 100%);
+  overflow: hidden;
   transform-origin: center center;
+}
+
+.s4-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.s4-bg {
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.s4-sunbeam {
+  position: absolute;
+  top: 0;
+  right: -18%;
+  bottom: 0;
+  left: -18%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    128deg,
+    rgba(255, 253, 244, 0) 20%,
+    rgba(255, 252, 240, 0.28) 48%,
+    rgba(246, 251, 255, 0) 74%
+  );
+  opacity: 0.14;
+  will-change: transform, opacity;
+}
+
+.s4-chars {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.s4-char {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+}
+
+/* Exact pixel match to 04_pengantin.jpg (1152x2048):
+   Groom x=17.97..52.34%, y=35.0..92.5% | Bride x=47.92..87.85%, y=39.0..93.0% */
+.s4-char--groom {
+  left: 20.1%;
+  bottom: 5.3%;
+  width: 33.4%;
+  height: 58.2%;
+  z-index: 2;
+}
+
+.s4-char--bride {
+  left: 44.2%;
+  bottom: 6.2%;
+  width: 42.8%;
+  height: 53.0%;
+  z-index: 1;
+}
+
+.s4-shadow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  mix-blend-mode: multiply;
+}
+
+.s4-shadow--contact {
+  bottom: 0.4%;
+  height: 11px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(22, 42, 34, 0.44) 0%,
+    rgba(22, 42, 34, 0.20) 50%,
+    rgba(22, 42, 34, 0) 80%
+  );
+}
+
+.s4-shadow--cast {
+  bottom: -0.6%;
+  height: 17px;
+  background: radial-gradient(
+    ellipse at 58% 50%,
+    rgba(22, 42, 34, 0.24) 0%,
+    rgba(22, 42, 34, 0.10) 55%,
+    rgba(22, 42, 34, 0) 82%
+  );
+  -webkit-transform: skewX(-28deg);
+  transform: skewX(-28deg);
+}
+
+.s4-shadow--groom-front {
+  left: 22%;
+  width: 58%;
+}
+
+.s4-shadow--groom-cast {
+  left: 10%;
+  width: 74%;
+}
+
+.s4-shadow--bride-front {
+  left: 16%;
+  width: 68%;
+}
+
+.s4-shadow--bride-cast {
+  left: 8%;
+  width: 78%;
+}
+
+.s4-sprite {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: center bottom;
+  z-index: 1;
+  will-change: transform;
+}
+
+.s4-fg {
+  position: absolute;
+  top: -12%;
+  left: -18%;
+  right: auto;
+  bottom: auto;
+  width: 136%;
+  height: 124%;
+  z-index: 5;
+  object-fit: cover;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.s4-couple-final {
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.s4-reveal-glow {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(255, 253, 246, 0.92) 0%,
+    rgba(246, 250, 253, 0.55) 48%,
+    rgba(246, 250, 253, 0) 82%
+  );
+  will-change: opacity;
 }
 
 .scene[data-scene="3"] .scene-img,
@@ -1195,6 +1382,8 @@ a:focus-visible {
   height: 1px;
   margin: 7px auto 6px;
   background: rgba(29, 79, 122, 0.42);
+  transform-origin: center center;
+  will-change: transform, opacity;
 }
 
 .portrait-relation {

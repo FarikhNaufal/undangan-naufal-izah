@@ -27,7 +27,7 @@
   <link rel="preload" as="image" href="assets/web/01a_gerbang.jpg?v=277b6ca5" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/web/fonts/lora-latin.woff2?v=6b102ab3" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/web/fonts/caveat-latin.woff2?v=7a0049db" crossorigin>
-  <link rel="stylesheet" href="style.css?v=325b5741">
+  <link rel="stylesheet" href="style.css?v=65e45786">
   <noscript><style>#coverGate,#storyStage{display:none!important;}#detailsSheet.is-hidden{display:block!important;}</style></noscript>
 </head>
 <body>
@@ -160,10 +160,28 @@
             </div>
           </article>
 
-          <!-- Scene 4: Pengantin Taman Biru Cerah 2027 (2K Statis Hidup + GSAP Smooth Refocus) -->
+          <!-- Scene 4: Pengantin Taman Biru Cerah 2027 (Opsi 2 Hybrid: Unified 3-Plane 2.5D Cinema Shot -> Match-Cut Hand-Holding Reveal) -->
           <article class="scene" data-scene="3">
             <div class="scene4-world">
-              <img data-src="assets/web/04_pengantin.jpg?v=ce6d14f2" alt="Naufal dan Izah dalam busana pengantin di taman bunga berlangit biru cerah" class="scene-img" decoding="async">
+              <div class="s4-stage">
+                <img data-src="assets/web/04_taman_bg.jpg?v=597491f5" alt="Taman pergola bunga mawar putih berlangit biru cerah" class="scene-img s4-bg" decoding="async">
+                <div class="s4-sunbeam" aria-hidden="true"></div>
+                <div class="s4-chars" aria-hidden="true">
+                  <div class="s4-char s4-char--bride">
+                    <span class="s4-shadow s4-shadow--cast s4-shadow--bride-cast"></span>
+                    <span class="s4-shadow s4-shadow--contact s4-shadow--bride-front"></span>
+                    <img data-src="assets/web/04_wanita.png?v=c39ba326" alt="Mempelai wanita Izah dalam busana pengantin" class="scene-img s4-sprite s4-sprite--bride" decoding="async">
+                  </div>
+                  <div class="s4-char s4-char--groom">
+                    <span class="s4-shadow s4-shadow--cast s4-shadow--groom-cast"></span>
+                    <span class="s4-shadow s4-shadow--contact s4-shadow--groom-front"></span>
+                    <img data-src="assets/web/04_pria.png?v=3fd3e572" alt="Mempelai pria Naufal dalam busana pengantin" class="scene-img s4-sprite s4-sprite--groom" decoding="async">
+                  </div>
+                </div>
+                <img data-src="assets/web/04_pengantin.jpg?v=ce6d14f2" alt="Naufal dan Izah dalam busana pengantin bergandengan tangan di taman bunga" class="scene-img s4-couple-final" decoding="async">
+                <img data-src="assets/web/04_fg_roses.png?v=c1a0f3e5" alt="" class="scene-img s4-fg" aria-hidden="true" decoding="async">
+              </div>
+              <div class="s4-reveal-glow" aria-hidden="true"></div>
             </div>
             <div class="scene-veil scene-veil--scene4" aria-hidden="true"></div>
             <div class="scene-overlay slot-clip-4 clip4-story">
@@ -311,7 +329,7 @@
   </div>
 
   <script src="assets/web/gsap.min.js?v=28033e44"></script>
-  <script src="config.js?v=b7789a46"></script>
-  <script src="app.js?v=413f24ae"></script>
+  <script src="config.js?v=4e15a9a2"></script>
+  <script src="app.js?v=263c5b4e"></script>
 </body>
 </html>
