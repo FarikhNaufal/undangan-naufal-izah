@@ -208,7 +208,7 @@ a:focus-visible {
   bottom: -24px;
   left: -24px;
   z-index: 0;
-  background-image: url("data:image/jpeg;base64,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");
+  background-image: url("data:image/jpeg;base64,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");
   background-size: cover;
   background-position: center;
   filter: blur(18px) saturate(1.06);
@@ -269,8 +269,8 @@ a:focus-visible {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 76px 28px 38px;
-  padding: max(11%, calc(env(safe-area-inset-top) + 64px)) 28px max(38px, calc(env(safe-area-inset-bottom) + 24px));
+  padding: 96px 28px 38px;
+  padding: max(13.5%, calc(env(safe-area-inset-top) + 74px)) 28px max(38px, calc(env(safe-area-inset-bottom) + 24px));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   text-align: center;
@@ -746,10 +746,10 @@ a:focus-visible {
 .scene-veil--scene1 {
   background: linear-gradient(
     to bottom,
-    rgba(246, 250, 253, 0.52) 0%,
-    rgba(246, 250, 253, 0.36) 9%,
-    rgba(246, 250, 253, 0.16) 19%,
-    rgba(246, 250, 253, 0) 27%
+    rgba(246, 250, 253, 0.48) 0%,
+    rgba(246, 250, 253, 0.34) 12%,
+    rgba(246, 250, 253, 0.16) 23%,
+    rgba(246, 250, 253, 0) 33%
   );
 }
 
@@ -757,9 +757,9 @@ a:focus-visible {
   background: linear-gradient(
     to bottom,
     rgba(246, 250, 253, 0.54) 0%,
-    rgba(246, 250, 253, 0.38) 10%,
-    rgba(246, 250, 253, 0.18) 20%,
-    rgba(246, 250, 253, 0) 29%
+    rgba(246, 250, 253, 0.42) 13%,
+    rgba(246, 250, 253, 0.22) 25%,
+    rgba(246, 250, 253, 0) 36%
   );
 }
 
@@ -767,9 +767,9 @@ a:focus-visible {
   background: linear-gradient(
     to bottom,
     rgba(246, 250, 253, 0.34) 0%,
-    rgba(246, 250, 253, 0.24) 10%,
-    rgba(246, 250, 253, 0.11) 21%,
-    rgba(246, 250, 253, 0) 31%
+    rgba(246, 250, 253, 0.24) 12%,
+    rgba(246, 250, 253, 0.11) 23%,
+    rgba(246, 250, 253, 0) 34%
   );
 }
 
@@ -786,10 +786,15 @@ a:focus-visible {
   transform: translate3d(0, 0, 0);
 }
 
-/* Scene 1 Overlays (Gerbang + Solo Names dipisah agar Naufal & Izah proporsional) */
+/* Scene 1 Overlays (2-Beat Intro/Outro + T1 Rule-of-Thirds Neck-Side Editorial Labels) */
 .slot-scene1-intro {
-  top: 8.5%;
-  top: max(8.5%, calc(env(safe-area-inset-top) + 46px));
+  top: 17.5%;
+  top: max(17.5%, calc(env(safe-area-inset-top) + 84px));
+}
+
+.slot-scene1-outro {
+  top: 18%;
+  top: max(18%, calc(env(safe-area-inset-top) + 86px));
 }
 
 .story-lead {
@@ -804,18 +809,55 @@ a:focus-visible {
   text-shadow: 0 1px 10px rgba(246, 250, 253, 0.85);
 }
 
+.story-lead--closing {
+  margin: 0 auto;
+  font-style: italic;
+  font-size: 1.14rem;
+  font-size: clamp(1.08rem, 4.4vw, 1.24rem);
+  text-shadow: 0 1px 14px rgba(246, 250, 253, 0.96), 0 0 6px rgba(246, 250, 253, 0.90);
+}
+
 .slot-scene1-name {
-  top: 8.8%;
-  top: max(8.8%, calc(env(safe-area-inset-top) + 48px));
+  left: auto;
+  right: auto;
+  width: auto;
+}
+
+.slot-scene1-name::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  border-radius: 1px;
+  background: rgba(255, 253, 247, 0.92);
+  box-shadow: 0 1px 6px rgba(15, 31, 44, 0.65);
+}
+
+.scene1-name--groom {
+  top: 40.5%;
+  left: 56%;
+  right: auto;
+  text-align: left;
+  padding-left: 12px;
+  padding-right: 0;
+}
+
+.scene1-name--groom::before {
+  left: 0;
 }
 
 .scene1-name--bride {
-  top: 12.2%;
-  top: max(12.2%, calc(env(safe-area-inset-top) + 66px));
+  top: 44%;
+  right: 63%;
+  left: auto;
+  text-align: right;
+  padding-right: 12px;
+  padding-left: 0;
 }
 
-.scene1-name--bride .solo-name {
-  text-shadow: 0 1px 14px rgba(246, 250, 253, 0.96), 0 0 6px rgba(246, 250, 253, 0.92);
+.scene1-name--bride::before {
+  right: 0;
 }
 
 .story-kicker {
@@ -827,19 +869,22 @@ a:focus-visible {
   line-height: 1.1;
   color: var(--accent-deep);
   transform: rotate(-1deg);
-  text-shadow: 0 1px 10px rgba(246, 250, 253, 0.85);
+  text-shadow: 0 1px 12px rgba(246, 250, 253, 0.92), 0 0 5px rgba(246, 250, 253, 0.85);
 }
 
 .solo-name {
   margin: 0;
   font-family: var(--font-hand);
   font-weight: 600;
-  font-size: 2.85rem;
-  font-size: clamp(2.55rem, 9.6vw, 3.25rem);
-  line-height: 1.05;
-  color: var(--ink-forest);
-  transform: rotate(-1.5deg);
-  text-shadow: 0 1px 10px rgba(246, 250, 253, 0.85);
+  font-size: 2.55rem;
+  font-size: clamp(2.35rem, 8.8vw, 2.9rem);
+  line-height: 1.02;
+  color: #FFFDF7;
+  transform: rotate(-1.2deg);
+  text-shadow:
+    0 2px 10px rgba(15, 31, 44, 0.78),
+    0 1px 3px rgba(15, 31, 44, 0.92),
+    0 0 22px rgba(15, 31, 44, 0.42);
 }
 
 /* Scene 2 Living Classroom & Eye-Level Chalkboard Typography (top 26.8%..45.7%, left 0%..48.0%) */
@@ -920,16 +965,16 @@ a:focus-visible {
 
 /* Editorial Daylight Captions (Scenes 3 & 4) */
 .slot-clip-3 {
-  top: 9.2%;
-  top: max(9.2%, calc(env(safe-area-inset-top) + 50px));
+  top: 14.5%;
+  top: max(14.5%, calc(env(safe-area-inset-top) + 72px));
 }
 
 .slot-clip-4 {
   left: 24px;
   right: 24px;
   text-align: center;
-  top: 9.5%;
-  top: max(9.5%, calc(env(safe-area-inset-top) + 52px));
+  top: 16.5%;
+  top: max(16.5%, calc(env(safe-area-inset-top) + 82px));
 }
 
 .slot-clip-4 .sub-accent {
@@ -1003,8 +1048,8 @@ a:focus-visible {
 
 /* Scene 4: Portrait Tengah (Mempelai Pria & Mempelai Wanita) */
 .clip4-portrait {
-  top: 6.2%;
-  top: max(6.2%, calc(env(safe-area-inset-top) + 34px));
+  top: 10.5%;
+  top: max(10.5%, calc(env(safe-area-inset-top) + 56px));
   left: 12px;
   right: 12px;
   padding: 4px 4px;
@@ -1013,7 +1058,7 @@ a:focus-visible {
 
 @media (max-height: 680px) {
   .clip4-portrait {
-    top: 4.4%;
+    top: 6.8%;
   }
 }
 
@@ -1150,7 +1195,7 @@ a:focus-visible {
 }
 
 /* =========================================================
-   3. INTERACTIVE DETAILS OVER UNFOLDED PAPER (05b_kertas_v2.jpg)
+   3. INTERACTIVE DETAILS: STATIONERY CARD FROM OPEN ENVELOPE
    ========================================================= */
 .details-sheet {
   position: absolute;
@@ -1174,24 +1219,82 @@ a:focus-visible {
   height: 100%;
   object-fit: cover;
   object-position: center;
+  transform-origin: center center;
+  will-change: transform;
 }
 
-/* Strictly seated inside the unfolded 77.9% x 58.5% paper boundaries */
-.slot-ending-paper {
+.ending-backdrop {
   position: absolute;
-  top: 20.5%;
-  bottom: 20.5%;
-  left: 11.0%;
-  right: 11.0%;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 44%,
+    rgba(16, 30, 42, 0.14) 0%,
+    rgba(16, 30, 42, 0.36) 100%
+  );
+  will-change: opacity;
+}
+
+.ending-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 76px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: 0;
   z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px 136px;
+  padding: max(20px, calc(env(safe-area-inset-top) + 12px)) 16px 136px;
+}
+
+/* Physical warm-ivory stationery card emerging from the open envelope */
+.slot-ending-paper {
+  position: relative;
+  width: 100%;
+  max-width: 356px;
+  max-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  text-align: center;
+  padding: 28px 16px 24px;
+  border-radius: 12px;
+  background-color: #FAF4E6;
+  background-image: linear-gradient(165deg, #FFFDF8 0%, #FAF4E6 56%, #F3E9D4 100%);
+  border: 1px solid rgba(154, 128, 92, 0.34);
+  box-shadow:
+    0 24px 56px rgba(15, 29, 40, 0.34),
+    0 6px 18px rgba(15, 29, 40, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.slot-ending-paper::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  border: 1px solid rgba(154, 128, 92, 0.22);
+  border-radius: 7px;
+  pointer-events: none;
+}
+
+.ending-card-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 10px 6px;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  will-change: transform, opacity;
 }
 
 .ending-kicker {
@@ -1327,8 +1430,8 @@ a:focus-visible {
   }
 
   .cover-content {
-    padding: 20px 24px 20px;
-    padding: max(20px, calc(env(safe-area-inset-top) + 12px)) 24px max(20px, calc(env(safe-area-inset-bottom) + 14px));
+    padding: 32px 24px 20px;
+    padding: max(32px, calc(env(safe-area-inset-top) + 22px)) 24px max(20px, calc(env(safe-area-inset-bottom) + 14px));
   }
 
   .cover-subtitle {
@@ -1351,19 +1454,37 @@ a:focus-visible {
   }
 
   .slot-scene1-intro {
-    top: 6.5%;
+    top: 14.5%;
   }
 
-  .slot-scene1-name {
-    top: 4.2%;
+  .slot-scene1-outro {
+    top: 15%;
+  }
+
+  .scene1-name--groom {
+    top: 49%;
+    left: 60%;
+    right: auto;
+    padding-left: 10px;
   }
 
   .scene1-name--bride {
-    top: 6.2%;
+    top: 50.5%;
+    right: 63%;
+    left: auto;
+    padding-right: 10px;
   }
 
   .solo-name {
-    font-size: 2.15rem;
+    font-size: 1.95rem;
+  }
+
+  .slot-clip-3 {
+    top: 12%;
+  }
+
+  .slot-clip-4 {
+    top: 13%;
   }
 
   .slot-chalkboard {
@@ -1372,7 +1493,7 @@ a:focus-visible {
   }
 
   .clip4-portrait {
-    top: 3.6%;
+    top: 4.2%;
   }
 
   .portrait-kicker {
@@ -1386,7 +1507,7 @@ a:focus-visible {
   }
 
   .portrait-rule {
-    margin: 4px auto;
+    margin: 3px auto;
   }
 
   .portrait-relation {
@@ -1401,6 +1522,20 @@ a:focus-visible {
 
   .portrait-parents br {
     display: none;
+  }
+
+  .ending-stage {
+    bottom: 68px;
+    align-items: flex-start;
+    padding: 28px 14px 8px;
+  }
+
+  .slot-ending-paper {
+    padding: 20px 14px 18px;
+  }
+
+  .ending-buttons {
+    margin-top: 12px;
   }
 }
 
@@ -1476,23 +1611,16 @@ a:focus-visible {
     min-height: 40px;
   }
 
+  .ending-stage {
+    bottom: 62px;
+    align-items: center;
+    padding: 10px 14px 6px;
+  }
+
   .slot-ending-paper {
-    top: 4px;
-    bottom: 50px;
-    left: 6%;
-    right: 6%;
-    padding: 4px 8px;
-    justify-content: flex-start;
+    padding: 14px 14px 14px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-  }
-
-  .slot-ending-paper > :first-child {
-    margin-top: auto;
-  }
-
-  .slot-ending-paper > :last-child {
-    margin-bottom: auto;
   }
 
   .ending-kicker {

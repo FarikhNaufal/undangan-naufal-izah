@@ -29,7 +29,7 @@ window.WEDDING_CONFIG = {
   // atau "video" (memutar 1 file MP4 penuh di assets/story.mp4)
   storyMode: "gsap",
   videoSrc: "assets/story.mp4",
-  posterSrc: "assets/web/01a_gerbang.jpg?v=d75f2747",
+  posterSrc: "assets/web/01a_gerbang.jpg?v=277b6ca5",
   // Musik latar (mulai dari detik 0:00 saat "Buka Cerita" ditekan,
   // masuk dengan efek fade-in halus, lalu menyala penuh dan loop kembali ke 0:00)
   audioSrc: "assets/web/song.m4a?v=26247d69",
@@ -50,7 +50,7 @@ window.WEDDING_CONFIG = {
     { video: "assets/web/clip_03.mp4?v=2de50839", playbackRate: 1.0, duration: 8.0, enabled: true },
     // Scene 4: Taman pengantin 2027 (2K 1530x2720 statis hidup + Hero Portrait Zoom 1.66x -> 1.72x)
     { video: null, duration: 17.5, enabled: true },
-    // Scene 5: Pesawat kertas di pohon terbuka (dipotong 5.75s, native 24fps 1.0x -> transisi detail tepat saat rata)
-    { video: "assets/web/clip_05.mp4?v=7ea762c3", playbackRate: 1.0, duration: 5.75, enabled: true },
+    // Scene 5: Pesawat terbang masuk dari kiri, hinggap di pohon, lalu membuka menjadi amplop undangan
+    { video: "assets/web/clip_05.mp4?v=b7988fd0", playbackRate: 1.0, duration: 7.46, enabled: true },
   ],
 };

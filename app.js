@@ -1,6 +1,6 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [14.6, 7.8, 8.0, 17.5, 5.75];
+  const DEFAULT_DURATIONS = [14.6, 7.8, 8.0, 17.5, 7.46];
   const STATIC_SCENE1_DURATION = 5.8;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -100,7 +100,10 @@
   const openDetailsBtn = document.getElementById("openDetailsBtn");
 
   const detailsSheet = document.getElementById("detailsSheet");
+  const endingBg = detailsSheet.querySelector(".ending-bg");
+  const endingBackdrop = detailsSheet.querySelector(".ending-backdrop");
   const endingContent = detailsSheet.querySelector(".slot-ending-paper");
+  const endingCardInner = detailsSheet.querySelector(".ending-card-inner");
   const endingActions = detailsSheet.querySelector(".ending-actions");
   const backToStoryBtn = document.getElementById("backToStoryBtn");
   const mapsLink = document.getElementById("mapsLink");
@@ -952,6 +955,7 @@
       if (origIdx === 0) {
         const s1Stage = scene.querySelector(".s1-stage");
         const introOverlay = scene.querySelector(".scene1-intro");
+        const outroOverlay = scene.querySelector(".scene1-outro");
         const groomName = scene.querySelector(".scene1-name--groom");
         const brideName = scene.querySelector(".scene1-name--bride");
 
@@ -1033,32 +1037,32 @@
               masterTl.to(s1IzahSprite, { y: 0, duration: 2.5 * k, ease: "sine.inOut", force3D: true }, start + 11.9 * k);
             }
 
-            // Beat 2 (3.85-7.20s): Satset 3-plane parallax swoop-in ke Solo Naufal + living creep
+            // Beat 2 (3.85-7.20s): Satset 3-plane parallax swoop-in ke Solo Naufal (Rule-of-Thirds agak kiri)
             if (s1Bg) {
-              masterTl.to(s1Bg, { scale: 1.68, xPercent: 26, yPercent: 5, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
-              masterTl.to(s1Bg, { scale: 1.74, xPercent: 28, yPercent: 5.5, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+              masterTl.to(s1Bg, { scale: 1.68, xPercent: 18, yPercent: 5, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
+              masterTl.to(s1Bg, { scale: 1.74, xPercent: 20, yPercent: 5.5, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
             }
             if (s1Chars) {
-              masterTl.to(s1Chars, { scale: 2.18, xPercent: 45.5, yPercent: 8, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
-              masterTl.to(s1Chars, { scale: 2.26, xPercent: 47.5, yPercent: 9, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+              masterTl.to(s1Chars, { scale: 2.16, xPercent: 34.5, yPercent: 8, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
+              masterTl.to(s1Chars, { scale: 2.24, xPercent: 36.5, yPercent: 9, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
             }
             if (s1Fg) {
-              masterTl.to(s1Fg, { scale: 2.35, xPercent: 64, yPercent: -12, rotation: 1.2, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
-              masterTl.to(s1Fg, { scale: 2.45, xPercent: 68, yPercent: -13, rotation: 1.8, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
+              masterTl.to(s1Fg, { scale: 2.35, xPercent: 52, yPercent: -12, rotation: 1.2, duration: 1.20 * k, ease: "power3.inOut", force3D: true }, start + 3.85 * k);
+              masterTl.to(s1Fg, { scale: 2.45, xPercent: 56, yPercent: -13, rotation: 1.8, duration: 2.15 * k, ease: "none", force3D: true }, start + 5.05 * k);
             }
 
-            // Beat 3 (7.20-10.95s): Fluid-head 3-plane horizontal parallax pan ke Solo Izah + living creep
+            // Beat 3 (7.20-10.95s): Fluid-head 3-plane horizontal parallax pan ke Solo Izah (Rule-of-Thirds agak kanan)
             if (s1Bg) {
-              masterTl.to(s1Bg, { scale: 1.72, xPercent: -26, yPercent: 6, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
-              masterTl.to(s1Bg, { scale: 1.78, xPercent: -28, yPercent: 6.5, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
+              masterTl.to(s1Bg, { scale: 1.72, xPercent: -18, yPercent: 6, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
+              masterTl.to(s1Bg, { scale: 1.78, xPercent: -20, yPercent: 6.5, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
             }
             if (s1Chars) {
-              masterTl.to(s1Chars, { scale: 2.30, xPercent: -51.5, yPercent: 2, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
-              masterTl.to(s1Chars, { scale: 2.38, xPercent: -53.5, yPercent: 3, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
+              masterTl.to(s1Chars, { scale: 2.26, xPercent: -40.5, yPercent: 2, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
+              masterTl.to(s1Chars, { scale: 2.34, xPercent: -42.5, yPercent: 3, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
             }
             if (s1Fg) {
-              masterTl.to(s1Fg, { scale: 2.35, xPercent: -60, yPercent: -8, rotation: -1.2, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
-              masterTl.to(s1Fg, { scale: 2.45, xPercent: -64, yPercent: -9, rotation: -1.8, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
+              masterTl.to(s1Fg, { scale: 2.35, xPercent: -48, yPercent: -8, rotation: -1.2, duration: 1.25 * k, ease: "power3.inOut", force3D: true }, start + 7.20 * k);
+              masterTl.to(s1Fg, { scale: 2.45, xPercent: -52, yPercent: -9, rotation: -1.8, duration: 2.50 * k, ease: "none", force3D: true }, start + 8.45 * k);
             }
 
             // Beat 4A (10.95-12.15s): Pull-out ke wide two-shot
@@ -1083,41 +1087,55 @@
               masterTl.fromTo(
                 introOverlay,
                 { opacity: 0, y: 12, force3D: true },
-                { opacity: 1, y: 0, duration: 0.6 * k, ease: "power2.out", force3D: true },
-                start + 0.25 * k
+                { opacity: 1, y: 0, duration: 0.60 * k, ease: "power2.out", force3D: true },
+                start + 0.35 * k
               );
               masterTl.to(
                 introOverlay,
-                { opacity: 0, y: -6, duration: 0.5 * k, ease: "power1.inOut", force3D: true },
-                start + 2.65 * k
+                { opacity: 0, y: -6, duration: 0.50 * k, ease: "power1.inOut", force3D: true },
+                start + 2.55 * k
               );
             }
             if (groomName) {
-              masterTl.set(groomName, { opacity: 0, y: 10, force3D: true }, start);
+              masterTl.set(groomName, { opacity: 0, x: -10, y: 0, force3D: true }, start);
               masterTl.fromTo(
                 groomName,
-                { opacity: 0, y: 10, force3D: true },
-                { opacity: 1, y: 0, duration: 0.55 * k, ease: "power2.out", force3D: true, immediateRender: false },
-                start + 4.70 * k
+                { opacity: 0, x: -10, y: 0, force3D: true },
+                { opacity: 1, x: 0, y: 0, duration: 0.55 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 4.65 * k
               );
               masterTl.to(
                 groomName,
-                { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
-                start + 6.70 * k
+                { opacity: 0, x: -6, y: 0, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
+                start + 6.65 * k
               );
             }
             if (brideName) {
-              masterTl.set(brideName, { opacity: 0, y: 10, force3D: true }, start);
+              masterTl.set(brideName, { opacity: 0, x: 10, y: 0, force3D: true }, start);
               masterTl.fromTo(
                 brideName,
-                { opacity: 0, y: 10, force3D: true },
-                { opacity: 1, y: 0, duration: 0.55 * k, ease: "power2.out", force3D: true, immediateRender: false },
-                start + 8.15 * k
+                { opacity: 0, x: 10, y: 0, force3D: true },
+                { opacity: 1, x: 0, y: 0, duration: 0.55 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 8.10 * k
               );
               masterTl.to(
                 brideName,
-                { opacity: 0, y: -6, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
-                start + 10.40 * k
+                { opacity: 0, x: 6, y: 0, duration: 0.45 * k, ease: "power1.inOut", force3D: true },
+                start + 10.35 * k
+              );
+            }
+            if (outroOverlay) {
+              masterTl.set(outroOverlay, { opacity: 0, y: 10, force3D: true }, start);
+              masterTl.fromTo(
+                outroOverlay,
+                { opacity: 0, y: 10, force3D: true },
+                { opacity: 1, y: 0, duration: 0.60 * k, ease: "power2.out", force3D: true, immediateRender: false },
+                start + 11.65 * k
+              );
+              masterTl.to(
+                outroOverlay,
+                { opacity: 0, y: -6, duration: 0.50 * k, ease: "power1.inOut", force3D: true },
+                start + 13.55 * k
               );
             }
           }
@@ -1434,12 +1452,15 @@
     if (typeof window.gsap !== "undefined") {
       const resetTargets = [
         detailsSheet,
+        endingBg,
+        endingBackdrop,
         endingContent,
+        endingCardInner,
         endingActions,
         storyProgress,
         stageControls,
       ].filter(Boolean);
-      window.gsap.set(resetTargets, { clearProps: "opacity,y,transform" });
+      window.gsap.set(resetTargets, { clearProps: "opacity,y,scale,transform" });
       const scene1Veil = scenes[0] ? scenes[0].querySelector(".scene-veil--scene1") : null;
       if (!opts.fromCover && scene1Veil) {
         window.gsap.set(scene1Veil, { clearProps: "opacity" });
@@ -1595,7 +1616,6 @@
 
   function showDetails(immediate = false) {
     clearHoldState();
-    const endingBg = detailsSheet.querySelector(".ending-bg");
     if (endingBg && !endingBg.getAttribute("src") && endingBg.dataset.src) {
       endingBg.src = endingBg.dataset.src;
     }
@@ -1623,12 +1643,15 @@
       if (typeof window.gsap !== "undefined") {
         const resetTargets = [
           detailsSheet,
+          endingBg,
+          endingBackdrop,
           endingContent,
+          endingCardInner,
           endingActions,
           storyProgress,
           stageControls,
         ].filter(Boolean);
-        window.gsap.set(resetTargets, { clearProps: "opacity,y,transform" });
+        window.gsap.set(resetTargets, { clearProps: "opacity,y,scale,transform" });
       }
       return;
     }
@@ -1639,11 +1662,14 @@
       stageControls,
     ].filter(Boolean);
 
-    // Tahan #storyStage di bawah #detailsSheet selama crossfade agar kertas terbuka 05b menyatu mulus tanpa kedip
+    // Seamless over clip_05.mp4 final frame: kartu krem meluncur naik keluar dari mulut amplop
     detailsSheet.classList.remove("is-hidden");
     gsap.set(detailsSheet, { opacity: 0 });
-    if (endingContent) gsap.set(endingContent, { opacity: 0, y: 10 });
-    if (endingActions) gsap.set(endingActions, { opacity: 0, y: 6 });
+    if (endingBg) gsap.set(endingBg, { scale: 1, force3D: true });
+    if (endingBackdrop) gsap.set(endingBackdrop, { opacity: 0 });
+    if (endingContent) gsap.set(endingContent, { opacity: 0, y: 58, scale: 0.64, force3D: true });
+    if (endingCardInner) gsap.set(endingCardInner, { opacity: 0, y: 8, force3D: true });
+    if (endingActions) gsap.set(endingActions, { opacity: 0, y: 8, force3D: true });
 
     detailsTransitionTl = gsap.timeline({
       onComplete: () => {
@@ -1660,14 +1686,26 @@
     });
 
     if (fadeOutTargets.length) {
-      detailsTransitionTl.to(fadeOutTargets, { opacity: 0, duration: 0.55, ease: "power2.inOut" }, 0);
+      detailsTransitionTl.to(fadeOutTargets, { opacity: 0, duration: 0.4, ease: "power2.inOut" }, 0);
     }
-    detailsTransitionTl.to(detailsSheet, { opacity: 1, duration: 1.05, ease: "power2.inOut" }, 0.05);
+    detailsTransitionTl.to(detailsSheet, { opacity: 1, duration: 0.24, ease: "power1.out" }, 0);
     if (endingContent) {
-      detailsTransitionTl.to(endingContent, { opacity: 1, y: 0, duration: 0.95, ease: "power2.out" }, 0.25);
+      // Beat 1: emerge upward from envelope mouth
+      detailsTransitionTl.to(endingContent, { opacity: 1, y: -12, scale: 0.9, duration: 0.54, ease: "power2.out", force3D: true }, 0.1);
+      // Beat 2: glide forward & settle cleanly
+      detailsTransitionTl.to(endingContent, { y: 0, scale: 1, duration: 0.58, ease: "power3.out", force3D: true }, 0.6);
+    }
+    if (endingBackdrop) {
+      detailsTransitionTl.to(endingBackdrop, { opacity: 1, duration: 0.9, ease: "power2.out" }, 0.18);
+    }
+    if (endingBg) {
+      detailsTransitionTl.to(endingBg, { scale: 1.045, duration: 1.1, ease: "power2.out", force3D: true }, 0.18);
+    }
+    if (endingCardInner) {
+      detailsTransitionTl.to(endingCardInner, { opacity: 1, y: 0, duration: 0.68, ease: "power2.out", force3D: true }, 0.36);
     }
     if (endingActions) {
-      detailsTransitionTl.to(endingActions, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.45);
+      detailsTransitionTl.to(endingActions, { opacity: 1, y: 0, duration: 0.55, ease: "power2.out", force3D: true }, 0.68);
     }
   }
 
