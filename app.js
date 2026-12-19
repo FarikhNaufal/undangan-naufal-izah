@@ -1,6 +1,6 @@
 (() => {
   const cfg = window.WEDDING_CONFIG;
-  const DEFAULT_DURATIONS = [16.4, 7.8, 8.0, 17.5, 6.98];
+  const DEFAULT_DURATIONS = [16.4, 7.8, 8.0, 17.5, 7.04];
   const STATIC_SCENE1_DURATION = 5.8;
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

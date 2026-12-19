@@ -50,7 +50,7 @@ window.WEDDING_CONFIG = {
     { video: "assets/web/clip_03.mp4?v=2de50839", playbackRate: 1.0, duration: 8.0, enabled: true },
     // Scene 4: Taman pengantin 2027 (2K 1530x2720 statis hidup + Hero Portrait Zoom 1.66x -> 1.72x)
     { video: null, duration: 17.5, enabled: true },
-    // Scene 5: Pesawat terbang masuk (24fps CFR, 8.12s -> pas 1.15s crossfade + 6.98s tanpa freeze)
-    { video: "assets/web/clip_05.mp4?v=1b62dcef", playbackRate: 1.0, duration: 6.98, enabled: true },
+    // Scene 5: Pesawat terbang masuk -> amplop terbuka (48fps CFR optical-flow, 8.19s -> pas 1.15s crossfade + 7.04s)
+    { video: "assets/web/clip_05.mp4?v=9cf8a879", playbackRate: 1.0, duration: 7.04, enabled: true },
   ],
 };
