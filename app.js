@@ -209,6 +209,7 @@
   const endingActions = detailsSheet.querySelector(".ending-actions");
   const backToStoryBtn = document.getElementById("backToStoryBtn");
   const mapsLink = document.getElementById("mapsLink");
+  const mapsLinkNgunduh = document.getElementById("mapsLinkNgunduh");
 
   const AUDIO_START_SEC =
     cfg.audioStartSec !== undefined && cfg.audioStartSec !== null && Number(cfg.audioStartSec) >= 0
@@ -454,10 +455,32 @@
      2. Bind data konfigurasi, meta tab browser & nama tamu
      ------------------------------------------------------- */
   function hydrateConfig() {
+    const resepsiCfg = cfg.event.resepsi || {
+      title: "Resepsi",
+      dateLabel: cfg.event.dateLabel,
+      timeLabel: cfg.event.timeLabel,
+      locationLabel: cfg.event.locationLabel,
+      mapsUrl: cfg.event.mapsUrl,
+    };
+    const ngunduhCfg = cfg.event.ngunduhMantu || {
+      title: "Ngunduh Mantu",
+      dateLabel: cfg.event.dateLabel,
+      timeLabel: cfg.event.timeLabel,
+      locationLabel: cfg.event.locationLabel,
+      mapsUrl: cfg.event.mapsUrl,
+    };
     const map = {
       dateLabel: cfg.event.dateLabel,
       timeLabel: cfg.event.timeLabel,
       locationLabel: cfg.event.locationLabel,
+      resepsiTitle: resepsiCfg.title,
+      resepsiDate: resepsiCfg.dateLabel,
+      resepsiTime: resepsiCfg.timeLabel,
+      resepsiLocation: resepsiCfg.locationLabel,
+      ngunduhTitle: ngunduhCfg.title,
+      ngunduhDate: ngunduhCfg.dateLabel,
+      ngunduhTime: ngunduhCfg.timeLabel,
+      ngunduhLocation: ngunduhCfg.locationLabel,
       groomFull: cfg.groom.fullName,
       groomRelation: cfg.groom.relation,
       groomFather: cfg.groom.father,
@@ -491,7 +514,8 @@
     setMetaContent('meta[name="twitter:title"]', `The Wedding of ${coupleLabel}`);
     setMetaContent('meta[name="twitter:description"]', eventSummary);
 
-    mapsLink.href = cfg.event.mapsUrl;
+    if (mapsLink) mapsLink.href = resepsiCfg.mapsUrl || cfg.event.mapsUrl;
+    if (mapsLinkNgunduh) mapsLinkNgunduh.href = ngunduhCfg.mapsUrl || cfg.event.mapsUrl;
 
     const params = new URLSearchParams(window.location.search);
     const to = (params.get("to") || "").trim();
@@ -2026,7 +2050,7 @@
           storyProgress,
           stageControls,
         ].filter(Boolean);
-        window.gsap.set(resetTargets, { clearProps: "opacity,y,scale,transform" });
+        window.gsap.set(resetTargets, { clearProps: "opacity,y,scale,rotation,transform" });
       }
       return;
     }
@@ -2042,7 +2066,7 @@
     gsap.set(detailsSheet, { opacity: 0 });
     if (endingBg) gsap.set(endingBg, { scale: 1, force3D: true });
     if (endingBackdrop) gsap.set(endingBackdrop, { opacity: 0 });
-    if (endingContent) gsap.set(endingContent, { opacity: 0, y: 58, scale: 0.64, force3D: true });
+    if (endingContent) gsap.set(endingContent, { opacity: 0, y: 58, scale: 0.64, rotation: -2.2, force3D: true });
     if (endingCardInner) gsap.set(endingCardInner, { opacity: 0, y: 8, force3D: true });
     if (endingActions) gsap.set(endingActions, { opacity: 0, y: 8, force3D: true });
 
@@ -2065,10 +2089,10 @@
     }
     detailsTransitionTl.to(detailsSheet, { opacity: 1, duration: 0.24, ease: "power1.out" }, 0);
     if (endingContent) {
-      // Beat 1: emerge upward from envelope mouth
-      detailsTransitionTl.to(endingContent, { opacity: 1, y: -12, scale: 0.9, duration: 0.54, ease: "power2.out", force3D: true }, 0.1);
+      // Beat 1: emerge upward from envelope mouth with gentle natural unfold tilt
+      detailsTransitionTl.to(endingContent, { opacity: 1, y: -12, scale: 0.9, rotation: -0.3, duration: 0.54, ease: "power2.out", force3D: true }, 0.1);
       // Beat 2: glide forward & settle cleanly
-      detailsTransitionTl.to(endingContent, { y: 0, scale: 1, duration: 0.58, ease: "power3.out", force3D: true }, 0.6);
+      detailsTransitionTl.to(endingContent, { y: 0, scale: 1, rotation: 0, duration: 0.58, ease: "power3.out", force3D: true }, 0.6);
     }
     if (endingBackdrop) {
       detailsTransitionTl.to(endingBackdrop, { opacity: 1, duration: 0.9, ease: "power2.out" }, 0.18);
