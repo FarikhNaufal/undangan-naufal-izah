@@ -24,6 +24,7 @@ window.WEDDING_CONFIG = {
     lat: -7.1207813,
     lng: 112.3954019,
     mapsUrl: "https://www.google.com/maps?q=-7.1207813,112.3954019",
+    // URL utama: /
     resepsi: {
       title: "Resepsi",
       dateLabel: "Libur, 30 Februari 2027",
@@ -31,6 +32,7 @@ window.WEDDING_CONFIG = {
       locationLabel: "Deket Wetan 09/03, Lamongan",
       mapsUrl: "https://www.google.com/maps?q=-7.1207813,112.3954019",
     },
+    // URL Ngunduh Mantu: /nm/
     ngunduhMantu: {
       title: "Ngunduh Mantu",
       dateLabel: "Libur, 30 Februari 2027",

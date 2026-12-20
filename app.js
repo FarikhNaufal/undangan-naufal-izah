@@ -209,7 +209,6 @@
   const endingActions = detailsSheet.querySelector(".ending-actions");
   const backToStoryBtn = document.getElementById("backToStoryBtn");
   const mapsLink = document.getElementById("mapsLink");
-  const mapsLinkNgunduh = document.getElementById("mapsLinkNgunduh");
 
   const AUDIO_START_SEC =
     cfg.audioStartSec !== undefined && cfg.audioStartSec !== null && Number(cfg.audioStartSec) >= 0
@@ -454,33 +453,52 @@
   /* -------------------------------------------------------
      2. Bind data konfigurasi, meta tab browser & nama tamu
      ------------------------------------------------------- */
+  function resolveActiveEventKey() {
+    const params = new URLSearchParams(window.location.search);
+    const acara = (params.get("acara") || "").trim().toLowerCase();
+    if (acara === "nm" || acara === "ngunduh-mantu" || acara === "ngunduhmantu") {
+      return "ngunduhMantu";
+    }
+    if (acara === "resepsi") {
+      return "resepsi";
+    }
+    const metaEl = document.querySelector('meta[name="invitation-event"]');
+    const metaVal = metaEl ? (metaEl.getAttribute("content") || "").trim() : "";
+    if (metaVal === "ngunduhMantu") {
+      return "ngunduhMantu";
+    }
+    const pathname = window.location.pathname || "/";
+    if (/^\/nm(?:\/|$)/i.test(pathname)) {
+      return "ngunduhMantu";
+    }
+    return "resepsi";
+  }
+
   function hydrateConfig() {
-    const resepsiCfg = cfg.event.resepsi || {
-      title: "Resepsi",
+    const activeKey = resolveActiveEventKey();
+    const isNgunduhMantu = activeKey === "ngunduhMantu";
+    const fallbackTitle = isNgunduhMantu ? "Ngunduh Mantu" : "Resepsi";
+    const activeEvent = (isNgunduhMantu ? cfg.event.ngunduhMantu : cfg.event.resepsi) || {
+      title: fallbackTitle,
       dateLabel: cfg.event.dateLabel,
       timeLabel: cfg.event.timeLabel,
       locationLabel: cfg.event.locationLabel,
       mapsUrl: cfg.event.mapsUrl,
     };
-    const ngunduhCfg = cfg.event.ngunduhMantu || {
-      title: "Ngunduh Mantu",
-      dateLabel: cfg.event.dateLabel,
-      timeLabel: cfg.event.timeLabel,
-      locationLabel: cfg.event.locationLabel,
-      mapsUrl: cfg.event.mapsUrl,
-    };
+    const eventTitle = activeEvent.title || fallbackTitle;
+    const eventDate = activeEvent.dateLabel || cfg.event.dateLabel;
+    const eventTime = activeEvent.timeLabel || cfg.event.timeLabel;
+    const eventLocation = activeEvent.locationLabel || cfg.event.locationLabel;
+    const eventMapsUrl = activeEvent.mapsUrl || cfg.event.mapsUrl;
+
     const map = {
-      dateLabel: cfg.event.dateLabel,
-      timeLabel: cfg.event.timeLabel,
-      locationLabel: cfg.event.locationLabel,
-      resepsiTitle: resepsiCfg.title,
-      resepsiDate: resepsiCfg.dateLabel,
-      resepsiTime: resepsiCfg.timeLabel,
-      resepsiLocation: resepsiCfg.locationLabel,
-      ngunduhTitle: ngunduhCfg.title,
-      ngunduhDate: ngunduhCfg.dateLabel,
-      ngunduhTime: ngunduhCfg.timeLabel,
-      ngunduhLocation: ngunduhCfg.locationLabel,
+      dateLabel: eventDate,
+      timeLabel: eventTime,
+      locationLabel: eventLocation,
+      eventTitle,
+      eventDate,
+      eventTime,
+      eventLocation,
       groomFull: cfg.groom.fullName,
       groomRelation: cfg.groom.relation,
       groomFather: cfg.groom.father,
@@ -499,23 +517,29 @@
     });
 
     const coupleLabel = `${cfg.groom.nick} & ${cfg.bride.nick}`;
-    const eventSummary = [cfg.event.dateLabel, cfg.event.timeLabel, cfg.event.locationLabel]
-      .filter(Boolean)
-      .join(" · ");
-    document.title = `The Wedding of ${coupleLabel} — ${cfg.event.dateLabel}`;
+    const eventSummary = [eventDate, eventTime, eventLocation].filter(Boolean).join(" · ");
+    const pageTitle = isNgunduhMantu
+      ? `Ngunduh Mantu ${coupleLabel}`
+      : `The Wedding of ${coupleLabel}`;
+    const pageDescription = isNgunduhMantu
+      ? `Undangan Ngunduh Mantu ${coupleLabel} — ${eventSummary}.`
+      : `Undangan pernikahan ${coupleLabel} — ${eventSummary}.`;
+    document.title = `${pageTitle} — ${eventDate}`;
 
     const setMetaContent = (selector, value) => {
       const el = document.querySelector(selector);
       if (el && value) el.setAttribute("content", value);
     };
-    setMetaContent('meta[name="description"]', `Undangan pernikahan ${coupleLabel} — ${eventSummary}.`);
-    setMetaContent('meta[property="og:title"]', `The Wedding of ${coupleLabel}`);
+    setMetaContent('meta[name="description"]', pageDescription);
+    setMetaContent('meta[property="og:title"]', pageTitle);
     setMetaContent('meta[property="og:description"]', eventSummary);
-    setMetaContent('meta[name="twitter:title"]', `The Wedding of ${coupleLabel}`);
+    setMetaContent('meta[name="twitter:title"]', pageTitle);
     setMetaContent('meta[name="twitter:description"]', eventSummary);
 
-    if (mapsLink) mapsLink.href = resepsiCfg.mapsUrl || cfg.event.mapsUrl;
-    if (mapsLinkNgunduh) mapsLinkNgunduh.href = ngunduhCfg.mapsUrl || cfg.event.mapsUrl;
+    if (mapsLink) {
+      mapsLink.href = eventMapsUrl;
+      mapsLink.setAttribute("aria-label", `Buka lokasi ${eventTitle} di Google Maps`);
+    }
 
     const params = new URLSearchParams(window.location.search);
     const to = (params.get("to") || "").trim();

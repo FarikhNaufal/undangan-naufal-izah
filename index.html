@@ -27,7 +27,7 @@
   <link rel="preload" as="image" href="assets/web/01a_gerbang.jpg?v=277b6ca5" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/web/fonts/lora-latin.woff2?v=6b102ab3" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/web/fonts/caveat-latin.woff2?v=7a0049db" crossorigin>
-  <link rel="stylesheet" href="style.css?v=52aa31ed">
+  <link rel="stylesheet" href="style.css?v=2afd2e5d">
   <noscript><style>#coverGate,#storyStage{display:none!important;}#detailsSheet.is-hidden{display:block!important;}</style></noscript>
 </head>
 <body>
@@ -287,58 +287,27 @@
                 <div class="paper-crease" aria-hidden="true"></div>
 
                 <div class="paper-panel paper-panel--event">
-                  <div class="event-block">
-                    <div class="event-head">
-                      <h3 class="event-heading" data-bind="resepsiTitle">Resepsi</h3>
-                      <a
-                        id="mapsLink"
-                        href="https://www.google.com/maps?q=-7.1207813,112.3954019"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="cta-map"
-                        aria-label="Buka lokasi Resepsi di Google Maps"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                          <circle cx="12" cy="10" r="3"></circle>
-                        </svg>
-                        <span>Buka Maps</span>
-                      </a>
-                    </div>
-                    <div class="event-details ending-meta">
-                      <p class="event-date" data-bind="resepsiDate">Libur, 30 Februari 2027</p>
-                      <p class="event-time" data-bind="resepsiTime">13:00 WIB – Selesai</p>
-                      <p class="event-location" data-bind="resepsiLocation">Deket Wetan 09/03, Lamongan</p>
-                    </div>
+                  <p class="event-heading" data-bind="eventTitle">Resepsi</p>
+                  <div class="event-details ending-meta">
+                    <p class="event-date" data-bind="eventDate">Libur, 30 Februari 2027</p>
+                    <p class="event-time" data-bind="eventTime">13:00 WIB – Selesai</p>
+                    <p class="event-location" data-bind="eventLocation">Deket Wetan 09/03, Lamongan</p>
                   </div>
-                </div>
-
-                <div class="paper-crease" aria-hidden="true"></div>
-
-                <div class="paper-panel paper-panel--event">
-                  <div class="event-block">
-                    <div class="event-head">
-                      <h3 class="event-heading" data-bind="ngunduhTitle">Ngunduh Mantu</h3>
-                      <a
-                        id="mapsLinkNgunduh"
-                        href="https://www.google.com/maps?q=-7.1207813,112.3954019"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="cta-map"
-                        aria-label="Buka lokasi Ngunduh Mantu di Google Maps"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                          <circle cx="12" cy="10" r="3"></circle>
-                        </svg>
-                        <span>Buka Maps</span>
-                      </a>
-                    </div>
-                    <div class="event-details ending-meta">
-                      <p class="event-date" data-bind="ngunduhDate">Libur, 30 Februari 2027</p>
-                      <p class="event-time" data-bind="ngunduhTime">13:00 WIB – Selesai</p>
-                      <p class="event-location" data-bind="ngunduhLocation">Deket Wetan 09/03, Lamongan</p>
-                    </div>
+                  <div class="event-cta">
+                    <a
+                      id="mapsLink"
+                      href="https://www.google.com/maps?q=-7.1207813,112.3954019"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="cta-map"
+                      aria-label="Buka lokasi Resepsi di Google Maps"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                      </svg>
+                      <span>Buka di Google Maps</span>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -373,7 +342,7 @@
   </div>
 
   <script src="assets/web/gsap.min.js?v=28033e44"></script>
-  <script src="config.js?v=58cb18cf"></script>
-  <script src="app.js?v=a6ae8d1c"></script>
+  <script src="config.js?v=00ea8e12"></script>
+  <script src="app.js?v=291d5846"></script>
 </body>
 </html>
