@@ -49,7 +49,7 @@ window.WEDDING_CONFIG = {
   // Musik latar (mulai dari detik 0:00 saat "Buka Cerita" ditekan,
   // masuk dengan efek fade-in halus, lalu menyala penuh dan loop kembali ke 0:00)
   audioSrc: "assets/web/song.m4a?v=26247d69",
-  audioStartSec: 0,
+  audioStartSec: 5.5,
   audioFadeInSec: 1.0,
   audioVolume: 0.85,
   // Media per adegan (indeks 0..4 = Scene 1..5 V2).
