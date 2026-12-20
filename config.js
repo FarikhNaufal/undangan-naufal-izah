@@ -35,9 +35,9 @@ window.WEDDING_CONFIG = {
     // URL Ngunduh Mantu: /nm/
     ngunduhMantu: {
       title: "Ngunduh Mantu",
-      dateLabel: "Libur, 30 Februari 2027",
+      dateLabel: "Libur, 31 Februari 2027",
       timeLabel: "13:00 WIB – Selesai",
-      locationLabel: "Deket Wetan 09/03, Lamongan",
+      locationLabel: "Balun 05/02, Lamongan",
       mapsUrl: "https://www.google.com/maps?q=-7.1207813,112.3954019",
     },
   },
